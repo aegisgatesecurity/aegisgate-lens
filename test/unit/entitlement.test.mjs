@@ -4,7 +4,7 @@
 // aegisgate-platform) so byte-compatibility of the JS canonical payload
 // and the WebCrypto signature verification are proven end-to-end.
 
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,12 @@ const atobFn = (b64) => Buffer.from(b64, 'base64').toString('binary');
 // Node has atob globally since 16; ensure it for older runners.
 if (typeof globalThis.atob !== 'function') globalThis.atob = atobFn;
 
+// Node has the WebCrypto global since 19; ensure it for older local runners
+// (src/entitlement.js relies on the bare `crypto` global).
+if (!globalThis.crypto || !globalThis.crypto.subtle) {
+  globalThis.crypto = require('node:crypto').webcrypto;
+}
+
 function freshEntitlement() {
   const path = require.resolve('../../src/entitlement.js');
   delete require.cache[path];
@@ -27,6 +33,16 @@ function freshEntitlement() {
 const ENTITLEMENT = freshEntitlement();
 const fixture = JSON.parse(readFileSync(join(__dirname, 'fixtures', 'entitlement-fixture.json'), 'utf8'));
 const att = fixture.attestation;
+
+// The fixture is time-frozen (issued 2026-11-26T12:00:00Z, expires
+// 2026-12-03T12:00:00Z, +72h grace in src/entitlement.js). Freeze the test
+// clock inside that validity window so this suite does not rot as wall-clock
+// time passes (the signature itself is timeless; only the validity checks
+// depend on "now"). CI on 2026-12-06 failed past the grace window.
+const REAL_NOW = Date.now;
+const FROZEN_NOW_MS = Date.parse('2026-11-28T12:00:00Z');
+Date.now = () => FROZEN_NOW_MS;
+after(() => { Date.now = REAL_NOW; });
 
 test('canonical payload byte-matches the Go-generated payload', () => {
   const jsPayload = ENTITLEMENT._buildPayload(att);
