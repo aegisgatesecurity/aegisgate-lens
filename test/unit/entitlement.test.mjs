@@ -101,13 +101,20 @@ test('garbage input is rejected', async () => {
 });
 
 test('expired attestation is invalid beyond grace, valid inside it', async () => {
-  // Fixture expires 2030-12-03-ish (issued 2026-11-26 + 168h); craft a
+  // Fixture is time-frozen (issued 2026-11-26, expires 2026-12-03; the
+  // module-level clock freeze above keeps "now" inside that window); craft a
   // locally expired one by verifying the fixture first (needs a valid
   // signature to exercise the time logic — reuse fixture, then shift
   // clock expectations via the payload time fields is NOT possible
   // without re-signing; instead assert the grace math directly via
   // withinValidity through unlocked state).
   await ENTITLEMENT.ingest(att, 'test');
+  // Guard the fixture-rot failure mode explicitly: if the ingest above
+  // ever fails to cache state (e.g. the frozen clock drifts outside the
+  // fixture validity window), fail with a clear message instead of the
+  // cryptic "Cannot set properties of null (setting 'expiresAt')".
+  assert.ok(ENTITLEMENT._getState().attestation,
+    'fixture ingest must succeed and cache attestation state');
   // Still-valid fixture stays unlocked; an expired cached state would be
   // rejected by isUnlocked. Simulate by mutating the cached attestation
   // copy only in state (signature was already verified) — time window
