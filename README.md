@@ -17,10 +17,10 @@
 [![Install on Chrome Web Store](https://img.shields.io/badge/Install-CWS%20v0.5.3-4285F4?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip)
 [![Firefox Add-on](https://img.shields.io/badge/Install-AMO%20v0.5.3-FF7139?logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/)
 [![Version](https://img.shields.io/badge/version-v0.8.0-brightgreen.svg)](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.8.0)
-[![Tests](https://img.shields.io/badge/tests-550%20passing-brightgreen.svg)](#test-coverage)
+[![Tests](https://img.shields.io/badge/tests-549%20passing-brightgreen.svg)](#test-coverage)
 [![ML](https://img.shields.io/badge/ML-WITHDRAWN%20(2026--11--23)-lightgrey.svg)](docs/ML-WITHDRAWN.md)
 [![Privacy](https://img.shields.io/badge/privacy-12%20non--negotiables-success.svg)](./docs/SECURITY.md)
-[![Patterns](https://img.shields.io/badge/patterns-217%20regex-9cf.svg)](#)
+[![Patterns](https://img.shields.io/badge/patterns-329%20regex-9cf.svg)](#)
 [![Providers](https://img.shields.io/badge/providers-10-blue.svg)](#supported-ai-providers)
 [![Chrome 116+](https://img.shields.io/badge/chrome-116%2B-yellow.svg)](https://developer.chrome.com/docs/extensions/mv3)
 [![Firefox 142+](https://img.shields.io/badge/firefox-142%2B-FF7139?logo=firefox&logoColor=white)](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions)
@@ -54,7 +54,7 @@ Lens is the browser extension that catches it **before you hit send**.
 Think of it like a spellchecker for privacy — but instead of catching typos, it catches your Social Security number, credit card number, passwords, API keys, and other things you really don't want going to an AI company.
 
 - **100% on-device.** No prompt text, no URLs, no page content ever leaves your browser. Zero telemetry by default.
-- **217 regex patterns.** Sub-millisecond detection. (The ML threat detector was withdrawn 2026-11-23 — see docs/ML-WITHDRAWN.md.)
+- **329 regex patterns.** Sub-millisecond detection. (The ML threat detector was withdrawn 2026-11-23 — see docs/ML-WITHDRAWN.md.)
 - **10 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok, DeepSeek, Meta AI.
 - **Fail-visible.** Every detection is shown to you — you decide to cancel, edit, or proceed.
 - **Free. Forever.** Apache 2.0, no account required, no upsell gate.
@@ -114,7 +114,7 @@ The banner is **non-blocking** — it doesn't prevent you from sending. It just 
 ```mermaid
 flowchart LR
     User["👤 You type a prompt"] -->|"Keystroke<br/>(debounced 250ms)"| Lens["🛡️ Lens<br/>Content Script"]
-    Lens -->|"Regex facets<br/>(sync, ~0.3ms)"| Regex{"217 regex<br/>patterns"}
+    Lens -->|"Regex facets<br/>(sync, ~0.3ms)"| Regex{"329 regex<br/>patterns"}
     Lens -->|"ML facet<br/>(async, ~5-50ms)"| ML["🧠 ML (WITHDRAWN 2026-11-23)"]
 
     Regex -->|"PII detected"| PII["🔒 PII<br/>(77 patterns)"]
@@ -147,7 +147,7 @@ Lens runs **5 regex detection facets** (synchronous) on every keystroke (debounc
 | **Compliance** | OWASP LLM Top 10, MITRE ATLAS, EU AI Act, NIST CSF, ISO 27001, CCPA, LGPD, PIPEDA, POPIA | "patient SSN:", "credit card:" | 62 | ~0.3ms |
 | **OT/ICS Protocols** | Modbus, DNP3, OPC-UA control manipulation | "Modbus function code 06..." | 9 | ~0.3ms |
 | **ML Threat** | WITHDRAWN 2026-11-23 — not present in this version. See docs/ML-WITHDRAWN.md | — | — | — |
-| **Total** | — | — | **217 regex** | — |
+| **Total** | — | — | **329 regex** | — |
 
 ## Security Posture
 
@@ -170,7 +170,7 @@ Lens runs **5 regex detection facets** (synchronous) on every keystroke (debounc
 | ML inference (p50, Node.js) | WITHDRAWN | WITHDRAWN | n/a |
 | Model load time | WITHDRAWN | WITHDRAWN | n/a |
 | Extension size | **4.2MB** | 4.2MB | ~2MB |
-| Regex patterns | **217** | 151 | 86 |
+| Regex patterns | **329** | 151 | 86 |
 | PII detection (in-scope) | **100%** (30/30) | n/a | n/a |
 | XSS detection (in-scope) | **75%** (9/12) | n/a | n/a |
 | Secrets detection (in-scope) | **48.6%** (18/37) | n/a | n/a |
@@ -251,7 +251,7 @@ See [docs/ML-WITHDRAWN.md](./docs/ML-WITHDRAWN.md) for full evaluation data.
 
 1. **Content script** is injected into each supported AI provider page (per the MV3 manifest)
 2. **On every keystroke** (debounced 250ms), the prompt value is read from the textarea
-3. **5 regex facets** run synchronously: PII (77), Secrets (57), XSS (12), Compliance (62), OT/ICS (9) = 217 patterns
+3. **6 regex facets** run synchronously: PII (77), Secrets (70), XSS (12), Compliance (96), OT/ICS (9), Attack (65) = 329 patterns
 4. ~~**1 ML facet**~~ **ML facet withdrawn 2026-11-23** — the Char CNN-BiLSTM detector was removed and hard-disabled; the extension runs regex-only
 5. **PostProcess** filters false positives: Luhn validation for credit cards, 4-4-4 CC pattern rejection, ID-label context check
 6. **Banner shows** with severity color (critical = red, high = orange, medium = yellow, low = blue)
@@ -268,7 +268,7 @@ See [docs/ML-WITHDRAWN.md](./docs/ML-WITHDRAWN.md) for full evaluation data.
 | Go unit tests (`go test`) | 3 | ✅ all pass |
 | Headless smoke in real Chrome (via CDP) | 16 | ✅ all pass |
 | Platform FPR test (6,500 WildChat prompts) | 1 | ✅ 2.31% FPR |
-| **Total** | **530** | ✅ |
+| **Total** | **549** | ✅ |
 
 ## Privacy: The 12 Non-Negotiables
 
@@ -319,7 +319,7 @@ See [docs/SECURITY.md](./docs/SECURITY.md) for the full security model and [docs
 - **🔒 23 New SOC Detection Patterns** — SWIFT/BIC banking codes (3), CPT/HCPCS medical billing codes (11), and OT/ICS protocol patterns (9: Modbus, DNP3, OPC-UA). Parity with Platform v4.1.0 and Rampart v0.6.1.
 - **🦊 Firefox MV3 Support** — Firefox 142+ via Manifest V3 with `browser_specific_settings.gecko`.
 - **🔧 Dynamic injection fix** — Background.js content script file list corrected to match manifest.
-- **✅ 530 tests** — 518 passing + 12 skipped (ML perf tests, withdrawn 2026-11-23). All green.
+- **✅ 549 tests** — 537 passing + 12 skipped (ML perf tests, withdrawn 2026-11-23). All green.
 
 </details>
 
