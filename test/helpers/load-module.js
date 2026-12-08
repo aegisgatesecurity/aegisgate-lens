@@ -40,8 +40,34 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import vm from 'node:vm';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+
+// v0.8.0 coverage (Phase 1): all module loading goes through
+// vm.runInThisContext with the REAL file path as the script
+// filename. This is semantically identical to the previous
+// (0, eval)(src) indirect eval (same global scope, same IIFE
+// behavior) but registers the code under its source file name,
+// so `node --test --experimental-test-coverage` attributes
+// executed lines to src/<file> instead of an anonymous eval
+// blob. Without this, the built-in coverage tooling sees almost
+// none of the codebase (the v0.5.x "94.7% partial" mistake:
+// that number covered only files loaded by passing tests).
+function runModuleSource(src, fullPath) {
+  vm.runInThisContext(src, {
+    filename: fullPath,
+    // Match indirect-eval timing semantics.
+    displayErrors: true,
+    // 30s: a hung module load should fail loudly in tests, not hang CI.
+    timeout: 30000,
+  });
+}
+
+// Exposed for test/unit/coverage-load-all.test.mjs (the coverage
+// canary), which must load src files through the SAME mechanism
+// as loadModule so coverage is attributed to the real file path.
+export { runModuleSource };
 
 /**
  * Resolve LENS_ROOT (the aegisgate-lens project root) relative
@@ -118,8 +144,7 @@ export function loadModule(relPath, globalKey) {
   // intentional - direct eval() would inherit the local scope,
   // which would not match the production behavior of running in
   // a Chrome content script's global scope.
-  // eslint-disable-next-line no-eval
-  (0, eval)(src);
+  runModuleSource(src, fullPath);
   return globalThis[globalKey];
 }
 
@@ -162,8 +187,7 @@ export function loadModuleDetailed(relPath, globalKey) {
   // Do the actual load
   const fullPath = join(LENS_ROOT, relPath);
   const src = readFileSync(fullPath, 'utf8');
-  // eslint-disable-next-line no-eval
-  (0, eval)(src);
+  runModuleSource(src, fullPath);
   // Snapshot which keys are now set, and detect new/changed
   const after = snapshotLensGlobals();
   const keys = [];
@@ -201,8 +225,7 @@ export function loadModuleDetailed(relPath, globalKey) {
 export function loadSideEffectModule(relPath) {
   const fullPath = join(LENS_ROOT, relPath);
   const src = readFileSync(fullPath, 'utf8');
-  // eslint-disable-next-line no-eval
-  (0, eval)(src);
+  runModuleSource(src, fullPath);
 }
 
 /**
@@ -253,8 +276,7 @@ export function loadChainDetailed(relPaths, lastGlobalKey) {
   for (const p of relPaths) {
     const fullPath = join(LENS_ROOT, p);
     const src = readFileSync(fullPath, 'utf8');
-    // eslint-disable-next-line no-eval
-    (0, eval)(src);
+    runModuleSource(src, fullPath);
   }
   const after = snapshotLensGlobals();
   const keys = [];

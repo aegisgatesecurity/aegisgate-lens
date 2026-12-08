@@ -103,24 +103,58 @@ jobs:
           test -f test/headless-smoke/dist/icons/banner-2x.png && echo "banner-2x.png present" || (echo "banner-2x.png MISSING"; exit 1)
           test -f test/headless-smoke/dist/icons/banner-3x.png && echo "banner-3x.png present" || (echo "banner-3x.png MISSING"; exit 1)
 
-      - name: Run unit tests + e2e tests
+      - name: Run unit tests + e2e tests (with coverage)
         # v0.1.4 polish: include test/e2e/ (F-7 manifest validation, 20 tests).
         # v0.5.3: include test/integration/ (Phase D full-mesh: IOC pull,
         #   Rampart bridge, cross-product contracts — 44 tests using mock
         #   HTTP servers, no external dependencies).
         # Must pass before the smoke runs.
+        # v0.8.0 coverage Phase 1: collect REAL line coverage with Node's
+        #   built-in V8 coverage (--experimental-test-coverage) via the lcov
+        #   reporter. The unit/e2e and integration lcov files are merged by
+        #   the coverage gate below. Excluding test/** keeps the denominator
+        #   to production code only.
         run: |
           set -o pipefail
-          node --test --test-force-exit test/unit/*.test.mjs test/e2e/*.test.mjs 2>&1 | tee unit-test-output.log
+          node --test --test-force-exit \
+            --experimental-test-coverage \
+            --test-coverage-exclude='test/**' \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=coverage-unit-e2e.lcov \
+            test/unit/*.test.mjs test/e2e/*.test.mjs 2>&1 | tee unit-test-output.log
           if [ ${PIPESTATUS[0]} -ne 0 ]; then
             echo "Unit+e2e tests failed"
             exit 1
           fi
-          node --test --test-force-exit test/integration/*.test.mjs 2>&1 | tee integration-test-output.log
+          node --test --test-force-exit \
+            --experimental-test-coverage \
+            --test-coverage-exclude='test/**' \
+            --test-reporter=spec --test-reporter-destination=stdout \
+            --test-reporter=lcov --test-reporter-destination=coverage-integration.lcov \
+            test/integration/*.test.mjs 2>&1 | tee integration-test-output.log
           if [ ${PIPESTATUS[0]} -ne 0 ]; then
             echo "Integration tests failed"
             exit 1
           fi
+
+      - name: Coverage gate (ratchet floor; target 90)
+        # v0.8.0 coverage Phase 1: HONEST coverage gate.
+        # Doctrine: 90% universal hard floor, NO functional-code
+        # exemptions. The only exclusions are genuinely-untestable
+        # browser-only shims (documented in tools/ci/coverage-gate.py,
+        # mirroring the Go repos' [no statements] pattern).
+        # COVERAGE_FLOOR is a RATCHET: it only goes up. It starts at the
+        # honest measured value (73.64% -> 73, rounded DOWN); phase 2
+        # climbs it toward 90. Never lower it.
+        # A src file that no test loads is a hard ERROR here (the old
+        # "94.7% partial" number was an artifact of unloaded files being
+        # invisible to node's coverage — that cannot happen again).
+        run: |
+          python3 tools/ci/coverage-gate.py \
+            coverage-unit-e2e.lcov \
+            coverage-integration.lcov \
+            2>&1 | tee coverage-gate-output.log
+          exit ${PIPESTATUS[0]}
 
       - name: Run linter
         # v0.1.4 polish: the 12-check shell linter catches the most
@@ -190,6 +224,18 @@ jobs:
           name: unit-test-output
           path: unit-test-output.log
           retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload coverage artifacts
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-reports
+          path: |
+            coverage-unit-e2e.lcov
+            coverage-integration.lcov
+            coverage-gate-output.log
+          retention-days: 30
           if-no-files-found: warn
 
       - name: Upload lint output
