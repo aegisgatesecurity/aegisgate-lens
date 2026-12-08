@@ -23,7 +23,7 @@
   // The 4 regex facets are fully implemented in v0.1.0-beta. The
   // 2 ML facets (toxicity, prompt_injection) are reserved for
   // Step 3h.
-  var VALID_FACETS = ['pii', 'secrets', 'xss', 'compliance', 'toxicity', 'prompt_injection', 'ml_threat', 'attack_patterns'];
+  var VALID_FACETS = ['pii', 'secrets', 'xss', 'compliance', 'toxicity', 'prompt_injection', 'ml_threat', 'attack_patterns', 'ot_protocols'];
 
   // The category enum. 65 categories across the 6 facets.
   // Source: the v0.2 architecture doc Appendix B and the v0.2 schema
@@ -172,6 +172,21 @@
       'socialeng_pretexting', 'socialeng_whaling', 'socialeng_baiting',
       'socialeng_tailgating', 'socialeng_impersonation', 'socialeng_landing_page',
       'socialeng_pig_butchering', 'socialeng_physical_access'
+    ],
+    // OT/ICS protocol manipulation (v0.8.0 coverage climb: this facet was
+    // loaded by the dispatcher and advertised (README: 9 OT/ICS patterns)
+    // but absent here, so its events could never validate. Categories
+    // mirror src/detectors/regex/ot-protocols.js exactly.)
+    ot_protocols: [
+      'ot_modbus_function_code',
+      'ot_modbus_write_single_coil',
+      'ot_modbus_write_single_register',
+      'ot_modbus_write_multiple_coils',
+      'ot_modbus_write_multiple_registers',
+      'ot_dnp3_control_relay',
+      'ot_dnp3_analog_output',
+      'ot_opcua_method_call',
+      'ot_opcua_write_value'
     ]
   };
 

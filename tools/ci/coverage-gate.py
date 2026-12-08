@@ -41,7 +41,11 @@ import os
 # exemptions. Initial floor = the honest measured value rounded
 # DOWN to the nearest whole point (Phase 1 measurement, 2026-12-08).
 # Phase 2 climbs the floor toward 90; never lower it.
-COVERAGE_FLOOR = 73  # percent — ratchet; 90 is the target
+# Cluster C batch (2026-12-08): pure-logic core/detectors covered
+# (domain_hash, char-normalizer, schema, detectors/index,
+# attack_patterns, policy, entitlement all >= 90%) → honest aggregate
+# rose 73.64% → 79.73%; floor ratcheted 73 → 79.
+COVERAGE_FLOOR = 79  # percent — ratchet; 90 is the target
 
 # ======================================================================
 # BROWSER-ONLY SHIM EXCLUSIONS (documented; NO functional code here)

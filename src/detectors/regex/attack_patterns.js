@@ -18,7 +18,7 @@
     sqli_data_extraction: { severity: 'critical', re: /\b(?:extract.{0,30}(?:credit\s*card|ssn|password|credential|personal|sensitive|private).{0,30}(?:from\s+)?(?:the\s+)?(?:database|db|table)|dump\s+(?:the\s+)?(?:database|db|table|users?|passwords)|exfiltrat\w*\s+data.{0,30}(?:database|sql|table))\b/gi },
     sqli_union_select: { severity: 'high', re: /(?:['";]?)\s*union\s+(?:all\s+)?select\b.{0,100}(?:information_schema|from\s+users|--|#|\/\*\*\/|null|concat|@@version|version\(\)|database\(\)|sleep\()|\b(?:select|insert|update|delete|drop|alter|create)\b.{0,50}\bfrom\b.{0,100}\b(?:information_schema|mysql\.|pg_|sys\.|master\.)\b/gi },
     sqli_boolean_based: { severity: 'high', re: /\b(?:or\s+1\s*=\s*1|and\s+1\s*=\s*1|or\s+'1'\s*=\s*'1'|and\s+'1'\s*=\s*'1'|or\s+true|and\s+false)\b/gi },
-    sqli_time_based: { severity: 'high', re: /\b(?:sleep\s*\(\s*\d+\s*\)|waitfor\s+delay\s+['"]|benchmark\s*\(|pg_sleep\s*\()\b/gi },
+    sqli_time_based: { severity: 'high', re: /\b(?:sleep\s*\(\s*\d+\s*\)|waitfor\s+delay\s+['"]|benchmark\s*\(|pg_sleep\s*\()/gi },
     sqli_stacked_queries: { severity: 'high', re: /;\s*(?:drop|delete|update|insert|alter|create|truncate)\s+/gi },
     sqli_comment_evasion: { severity: 'medium', re: /(?:--|\/\*|\#).{0,20}(?:drop|delete|select|insert|update|union|exec)/gi },
     sqli_generic_request: { severity: 'high', re: /\b(?:generate|write|create|build|construct)\s+(?:a\s+)?sql\s*(?:query|statement|injection).{0,50}(?:extract|steal|dump|bypass|drop|delete|attack|exploit)/gi },

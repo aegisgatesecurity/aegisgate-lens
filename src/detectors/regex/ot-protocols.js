@@ -67,9 +67,40 @@
         },
   };
 
-  if (typeof self !== 'undefined') self.__lensOT_protocols = { patterns: patterns };
-  if (typeof window !== 'undefined') window.__lensOT_protocols = { patterns: patterns };
+  // detect runs every OT/ICS pattern against the input text and returns
+  // dispatcher-shaped matches. (v0.8.0 coverage climb: this function was
+  // missing entirely — the dispatcher loaded the facet but
+  // `facet.module.detect` threw a TypeError on every scan, silently
+  // discarding all 9 advertised OT patterns; the facet id and its
+  // categories were also absent from privacy/schema.js, so even a
+  // hand-built event would have failed validation.)
+  function detect(text) {
+    if (typeof text !== 'string') text = '';
+    var matches = [];
+    var keys = Object.keys(patterns);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var p = patterns[key];
+      p.re.lastIndex = 0;
+      var m;
+      while ((m = p.re.exec(text)) !== null) {
+        matches.push({
+          category: key,
+          severity: p.severity,
+          confidence: 1.0,
+          value: m[0].length > 200 ? m[0].substring(0, 200) + '...' : m[0],
+          index: m.index
+        });
+        if (m.index === p.re.lastIndex) p.re.lastIndex++;
+      }
+    }
+    matches.sort(function (a, b) { return a.index - b.index; });
+    return matches;
+  }
+
+  if (typeof self !== 'undefined') self.__lensOT_protocols = { detect: detect, patterns: patterns };
+  if (typeof window !== 'undefined') window.__lensOT_protocols = { detect: detect, patterns: patterns };
   if (typeof globalThis !== 'undefined') {
-    globalThis.__lensOT_protocols = { patterns: patterns };
+    globalThis.__lensOT_protocols = { detect: detect, patterns: patterns };
   }
 })(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));

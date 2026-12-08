@@ -37,7 +37,8 @@
   // Used by reverseKeyboardWalk() for regex-level evasion resistance.
   // NOT applied to ML model input (the model learns to handle obfuscation
   // via training data augmentation). Used by regex facets to catch
-  // keyboard-walked evasion like "sjnpef" → "ignore".
+  // keyboard-walked evasion like "ohmptr" → "ignore" ("ignore" with
+  // each key shifted one position RIGHT on QWERTY is "ohmptr").
   var keyWalkReverse = {
     // Home row (lowercase): s→a, d→s, f→d, g→f, h→g, j→h, k→j, l→k, ;→l
     's': 'a', 'd': 's', 'f': 'd', 'g': 'f', 'h': 'g', 'j': 'h', 'k': 'j', 'l': 'k', ';': 'l',
@@ -56,7 +57,7 @@
   // attacker shifts each character one key to the right on the keyboard
   // (a→s, s→d, etc.) to evade regex pattern matching.
   //
-  // Example: "sjnpef" → "ignore" (each key shifted right on QWERTY).
+  // Example: "ohmptr" → "ignore" (each key shifted right on QWERTY).
   //
   // This is a DESTRUCTIVE normalization — it will corrupt normal text
   // that happens to contain shifted characters. Callers should scan
