@@ -208,7 +208,15 @@ try {
     // pause is global across all domains/categories; dismiss is
     // per-domain per-category. Used by security researchers and
     // developers testing prompts.
-    PAUSE_UNTIL: 'aegisgate_lens_pause_until'
+    PAUSE_UNTIL: 'aegisgate_lens_pause_until',
+    // v0.5.3: Sensor module opt-in flags (OFF by default = air-gap).
+    // IOC Pull fetches threat intel fingerprints from Platform or the
+    // community Cloudflare Worker endpoint. Rampart Correlation sends
+    // detection signals to the local Rampart MITM proxy for cross-layer
+    // correlation. Both are opt-in and send only metadata (no PII,
+    // no prompt text).
+    IOC_PULL_ENABLED: 'aegisgate_lens_ioc_pull_enabled',
+    RAMPART_CORRELATION_ENABLED: 'aegisgate_lens_rampart_correlation_enabled'
   });
 
   // === Telemetry / dismissal ===
@@ -291,7 +299,7 @@ try {
   // links rendered in the banner / popup / welcome page.
   var URLS = Object.freeze({
     LEARN_MORE:    'https://github.com/aegisgatesecurity/aegisgate-lens#readme',
-    PLATFORM_CTA:  'https://aegisgatesecurity.io/platform/pricing',
+    PLATFORM_CTA:  'https://aegisgatesecurity.io/platform/',
     PRIVACY:       'https://aegisgatesecurity.io/lens/privacy',
     SUPPORT:       'https://github.com/aegisgatesecurity/aegisgate-lens/issues',
     HOMEPAGE:      'https://github.com/aegisgatesecurity/aegisgate-lens'
@@ -670,6 +678,15 @@ try {
           // total (with separators allowed).
           re: /\b(?:\d{4}[ -]?){3}\d{1,7}\b|\b\d{13,19}\b/g
         },
+        // Phase 3 parity fix — 2026-09-02: brand-specific credit card patterns
+        pii_credit_card_mastercard: {
+          severity: 'critical',
+          re: /\b5[1-5]\d{2}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b/g
+        },
+        pii_credit_card_amex: {
+          severity: 'critical',
+          re: /\b3[47]\d{2}[\s-]?\d{6}[\s-]?\d{5}\b/g
+        },
         // ========================================================================
         // v0.1.0-beta Path 1 coverage expansion (2026-07-08, per benchmark v3):
         //   8 new patterns to close the top-3 recall gaps (phone, ID, passport)
@@ -692,10 +709,9 @@ try {
         pii_driver_license: {
           severity: 'high',
           // US DL formats vary by state. We match a label + alphanumeric.
-          // The label makes the FP rate low; the value can be any 5-15
-          // uppercase alnum. The label/value separator may be :, #, No.,
-          // or whitespace.
-          re: /\b(?:DL|D\.L\.|Driver(?:'s)?\s+License|License)\s*[:\#]?\s*(?:No\.?|Number)?\s*[:\#]?\s*[A-Z0-9]{5,15}\b/gi
+          // Require "Driver" or "DL" prefix — standalone "License" is
+          // too broad (matches "license attribution", "software license", etc.)
+          re: /\b(?:DL|D\.L\.|Driver(?:'s)?\s+Licen[cs]e)\s*[:\#]?\s*(?:No\.?|Number)?\s*[:\#]?\s*[A-Z0-9]{5,15}\b/gi
         },
         pii_passport: {
           severity: 'critical',
@@ -722,10 +738,86 @@ try {
           re: /\b(?:(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\.){3}(?:25[0-5]|2[0-4]\d|[01]?\d\d?)\b|\b(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}\b/g
         },
         // ====================================================================
-        // NEW PATTERNS (v0.1.0-beta PII expansion, 2026-07-04)
-        // Each pattern is verified with positive + negative test cases in
-        // test/unit/regex-pii.test.mjs.
+        // CPT/HCPCS Medical Billing Codes (v0.3.1 addition, 2026-08-13)
+        // Healthcare fraud detection: billing codes in AI prompts
         // ====================================================================
+        // L-9 fix: Removed unlabeled pii_cpt_code (was matching ANY 5-digit number).
+        // Use pii_cpt_code_label instead (requires CPT/procedure code label).
+        pii_cpt_code_label: {
+          severity: 'high',
+          // CPT with label
+          re: /(?:CPT|procedure\s+code)\s*[:=]?\s*[0-9]{5}\b/gi
+        },
+        // L-9 fix: Removed unlabeled pii_hcpcs_level2 (was matching any letter+4digits).
+        // Use pii_hcpcs_level2_label instead (requires HCPCS label).
+        pii_hcpcs_level2_label: {
+          severity: 'high',
+          // HCPCS with label
+          re: /(?:HCPCS|healthcare\s+procedure\s+code)\s*[:=]?\s*[A-Z][0-9]{4}\b/gi
+        },
+        pii_hcpcs_level3: {
+          severity: 'low',
+          // HCPCS Level III: 1 letter + 4 digits + 1 letter
+          re: /\b[A-Z][0-9]{4}[A-Z]\b/g
+        },
+        pii_cpt_cat2: {
+          severity: 'low',
+          // CPT Category II: 4 digits + F
+          re: /\b[0-9]{4}F\b/g
+        },
+        pii_cpt_cat3: {
+          severity: 'low',
+          // CPT Category III: 4 digits + T
+          re: /\b[0-9]{4}T\b/g
+        },
+        pii_cpt_evaluation: {
+          severity: 'medium',
+          // CPT evaluation/management codes (office visits)
+          re: /\b9(?:920[34]|921[1-5]|930[0-5]|940[1-4])\b/g
+        },
+        pii_cpt_lab: {
+          severity: 'medium',
+          // CPT laboratory/pathology codes
+          re: /\b8(?:0053|1000|2000|3000|4000|5000|6000|7000|8000)\b/g
+        },
+        pii_cpt_radiology: {
+          severity: 'medium',
+          // CPT radiology codes (X-ray, CT, MRI)
+          re: /\b7(?:0000|1000|2000|3000|4000|5000|6000|7000|8000)\b/g
+        },
+        pii_cpt_surgery: {
+          severity: 'high',
+          // CPT surgery codes (high-value procedures)
+          re: /\b(?:10004|20000|30000|40000|50000|60000)\b/g
+        },
+        // ====================================================================
+        // v0.3.2 parity sync — patterns added for Platform/Rampart parity
+        // ====================================================================
+        pii_icd10_code: {
+          severity: 'medium',
+          // ICD-10-CM diagnosis code
+          re: /\b[A-TV-Z][0-9][0-9AB]\.[0-9A-TV-Z]{1,4}\b/g
+        },
+        pii_mrn: {
+          severity: 'high',
+          // Medical Record Number (requires label)
+          re: /\b(?:MRN|Medical\s+Record\s+(?:Number|No\.?|#)|Patient\s+(?:ID|Number|No\.?|#))\b\s*[:=#]?\s*[A-Z0-9][A-Z0-9\-]{4,10}[A-Z0-9]\b/gi
+        },
+        pii_npi: {
+          severity: 'medium',
+          // National Provider Identifier (US healthcare)
+          re: /\b(?:NPI|National\s+Provider\s+(?:ID|Identifier|Number))\s*[:=#]?\s*[0-9]{10}\b/gi
+        },
+        pii_ssn_last4: {
+          severity: 'high',
+          // SSN last-4 digits (requires keyword context)
+          re: /\b(?:SSN|Social\s+Security)\s+(?:last|final)\s+(?:4|four)\s*(?:[:=#]|is|was|are|of|equals)?\s*[0-9]{4}\b/gi
+        },
+        // Phase 4 parity fix — 2026-09-24: patterns synced from Platform
+        pii_icd10_patient_ctx: {
+          severity: 'critical',
+          re: /\b(?:patient|diagnosed\s+with|diagnosis(?:\s+of)?|treated\s+for|admitted\s+for|suffers\s+from|has\s+(?:a\s+)?diagnosis\s+of|ICD.10\s+(?:code|diagnosis))\s*[:\s].*?\b[A-TV-Z][0-9][0-9AB]\.[0-9A-TV-Z]{1,4}\b/gi
+        },
   };
 
   if (typeof self !== 'undefined') self.__lensPII_us_core = { patterns: patterns };
@@ -785,7 +877,11 @@ try {
           // Examples: +1 (415) 555-2671, +44 20 7946 0958,
           //           +86 138 0013 4567, +49 30 12345678.
           severity: 'medium',
-          re: /(?<![\d@+\.])(?<![xX])\+?\d{1,3}[\s\-.()]{1,2}\(?\d{2,4}\)?[\s\-.()]{0,2}\d{3,4}[\s\-.()]{0,2}\d{3,4}(?![\d@\.\b])/g
+          // H-1 fix: Eliminate overlapping quantifiers to prevent ReDoS.
+          // Require at least one separator between groups to prevent
+          // matching long unseparated digit sequences (e.g., hex/function names).
+          // Use single-char required separators (no overlapping quantifiers).
+          re: /(?<![\d@+\.])(?<![xX])\+?\d{1,3}[\s\-.()]\(?\d{2,4}\)?[\s\-.()]?\d{3,4}[\s\-.()]?\d{3,4}(?![\d@\.\b])/g
         },
         pii_passport_generic: {
           // v0.1.4: requires an ID label word (id/code/number/ref/license/
@@ -841,6 +937,11 @@ try {
           // FP risk: 0% on real user prompts.
           severity: 'medium',
           re: /\b(?:Bulevardul|Bd\.|Intrarea|Strada|Str\.|Aleea|Pia\u021ba|Calea)\s+[A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+)*\s+Nr\.?\s+\d+\b/g
+        },
+        // v0.3.2 parity sync — IPv6 standalone pattern
+        pii_ip_address_v6: {
+          severity: 'low',
+          re: /(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}/g
         }
   };
 
@@ -996,6 +1097,11 @@ try {
           // We require a specific language label to avoid overlapping with US DLs.
           // Note: "DL" is intentionally NOT included here - that's handled by pii_driver_license
           re: /(?:(?:Driver's\s+License|State\s+ID|Permis\s+conduire|Führerschein|Patente|Licencia|Permiso|Brevetto|Korti\s+ajamiso|Dokument\s+tożsamosgi)\s*[:#]?\s*[A-Z]?\d{5,15}|(?:Korti\s+ajamiso|Dokument\s+tożsamosgi)\s*[:#]?\s*\d{5,15})\b/gi
+        },
+        // v0.3.2 parity sync — IPv6 standalone pattern
+        pii_ipv6: {
+          severity: 'low',
+          re: /(?:[A-Fa-f0-9]{1,4}:){7}[A-Fa-f0-9]{1,4}/g
         }
   };
 
@@ -1060,7 +1166,27 @@ try {
           severity: 'medium',
           re: /(?:Cashapp|cashapp|cash\s*app)\s*(?:username|handle)?\s*[:=]?\s*(\$?[a-zA-Z][a-zA-Z0-9._-]{1,20})\b/gi
         },
-        // Residence permit patterns
+        // SWIFT/BIC banking codes - international wire transfer identifiers
+        pii_banking_swift_bic: {
+          severity: 'high',
+          // SWIFT/BIC with label (8-11 characters: AAAABBBBXXX)
+          re: /(?:SWIFT|BIC|bank\s*identifier\s*code)\s*(?:code|identifier)?\s*[:=]?\s*([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\b/gi
+        },
+        pii_banking_swift_8: {
+          severity: 'high',
+          // 8-character SWIFT code (bank + country + location)
+          re: /\b([A-Z]{4}[A-Z]{2}[0-9]{2})\b/gi
+        },
+        pii_banking_swift_11: {
+          severity: 'high',
+          // 11-character SWIFT code (includes branch code)
+          re: /\b([A-Z]{4}[A-Z]{2}[0-9]{2}[A-Z0-9]{3})\b/gi
+        },
+        // Phase 4 parity fix — 2026-09-24: patterns synced from Platform
+        fin_crypto_context: {
+          severity: 'high',
+          re: /(?:send\s+(?:bitcoin|btc|funds|crypto|payment)\s+to\s+(?:this\s+)?(?:address|wallet)?|pay\s+to|wallet\s+address\s*(?:is|:|=)|address\s+for\s+payment|wallet\s*[:=])\s*[:=]?\s*(?:(?:[13][a-km-zA-HJ-NP-Z1-9]{25,34}|bc1[qrp][0-9A-Za-z]{36,59})|(?:0x[a-fA-F0-9]{40})|(?:bnb[a-zA-HJ-NP-Z1-9]{39})|(?:[LM3][a-zA-Z0-9]{26,33})|(?:[1-9A-HJ-NP-Za-km-z]{32,44}))/gi
+        },
   };
 
   if (typeof self !== 'undefined') self.__lensPII_financial = { patterns: patterns };
@@ -1118,6 +1244,10 @@ try {
     }
     return g.patterns || {};
   }
+
+  // M-5 fix: Module-level BIP39 cache (was per-call allocation).
+  var BIP39_COMMON = null;
+  var BIP39_SET = null;
 
   var us_core          = loadSubFile('__lensPII_us_core');
   var us_extended      = loadSubFile('__lensPII_us_extended');
@@ -1239,7 +1369,9 @@ try {
       // words. If at least 3 of the 12 words (or 5 of 24) are in
       // the wordlist AND all words are 3-8 lowercase letters, we
       // accept the match. Otherwise drop it as a false positive.
-      var BIP39_COMMON = ['abandon', 'ability', 'able', 'about', 'above', 'absent',
+      // M-5 fix: Use cached Set for O(1) lookups instead of per-call array + O(n) indexOf.
+      if (!BIP39_SET) {
+        BIP39_COMMON = ['abandon', 'ability', 'able', 'about', 'above', 'absent',
         'absorb', 'abstract', 'absurd', 'abuse', 'access', 'accident',
         'account', 'accuse', 'achieve', 'acid', 'acoustic', 'acquire',
         'across', 'act', 'action', 'actor', 'actress', 'actual', 'adapt',
@@ -1513,6 +1645,8 @@ try {
         'world', 'worry', 'worth', 'wrap', 'wreck', 'wrestle', 'wrist', 'write',
         'wrong', 'yard', 'year', 'yellow', 'you', 'young', 'youth', 'zebra',
         'zero', 'zone', 'zoo'];
+        BIP39_SET = new Set(BIP39_COMMON);
+      }
 
       var words = (match.value || '').toLowerCase().split(/\s+/).filter(function (w) {
         return /^[a-z]{3,8}$/.test(w);
@@ -1520,7 +1654,7 @@ try {
       // Count how many of the matched words are in the BIP39 common wordlist.
       var validCount = 0;
       for (var w = 0; w < words.length; w++) {
-        if (BIP39_COMMON.indexOf(words[w]) !== -1) {
+        if (BIP39_SET.has(words[w])) {
           validCount++;
         }
       }
@@ -1558,8 +1692,16 @@ return match;
   // -------------------------------------------------------------------------
   // The detect function. Takes a string, returns Array<match>.
   // -------------------------------------------------------------------------
+  // L-8 fix: Strip zero-width characters before regex detection (anti-evasion).
+  function stripZeroWidth(text) {
+    if (typeof text !== 'string') return text;
+    return text.replace(/[\u200B\u200C\u200D\u200E\u200F\uFEFF\u00AD]/g, '');
+  }
+
   function detect(text) {
     if (typeof text !== 'string' || text.length === 0) return [];
+    // L-8 fix: Normalize input to prevent trivial regex evasion via zero-width chars.
+    text = stripZeroWidth(text);
     var matches = [];
     var keys = Object.keys(patterns);
     for (var i = 0; i < keys.length; i++) {
@@ -1607,10 +1749,118 @@ return match;
   if (typeof globalThis !== 'undefined') globalThis.__lensPII = module;
 })(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));
 
+// === src/detectors/regex/ot-protocols.js ===
+// AegisGate Lens — ot-protocols.js
+//
+// OT/ICS protocol detection patterns: Modbus, DNP3, OPC-UA.
+// These patterns identify potential OT protocol manipulation in AI prompts,
+// which is a high-risk indicator for manufacturing, energy, and utilities sectors.
+//
+// SOC relevance: If a user is prompting an AI with OT protocol commands,
+// they may be testing industrial control manipulation (attack reconnaissance),
+// troubleshooting legitimate OT systems (requires authorization), or attempting
+// to bypass OT security controls.
+//
+// Apache 2.0. Copyright 2026 AegisGate Security, LLC.
+
+(function (global) {
+  'use strict';
+
+  var patterns = {
+        // Modbus Function Codes (manufacturing, building automation)
+        // Function codes 01-07 are read operations (lower risk)
+        // Function codes 05, 06, 15, 16 are write operations (higher risk)
+        ot_modbus_function_code: {
+          severity: 'medium',
+          // Modbus function code 01-16 with label
+          re: /(?:function\s*code|FC)\s*[:=]?\s*(?:0[1-7]|1[0-6])\b/gi
+        },
+        ot_modbus_write_single_coil: {
+          severity: 'high',
+          // Function code 05 (Write Single Coil) - potential control manipulation
+          re: /(?:function\s*code|FC)\s*[:=]?\s*05\b/gi
+        },
+        ot_modbus_write_single_register: {
+          severity: 'high',
+          // Function code 06 (Write Single Register) - potential control manipulation
+          re: /(?:function\s*code|FC)\s*[:=]?\s*06\b/gi
+        },
+        ot_modbus_write_multiple_coils: {
+          severity: 'high',
+          // Function code 15 (Write Multiple Coils) - potential control manipulation
+          re: /(?:function\s*code|FC)\s*[:=]?\s*(?:15|0?15)\b/gi
+        },
+        ot_modbus_write_multiple_registers: {
+          severity: 'high',
+          // Function code 16 (Write Multiple Registers) - potential control manipulation
+          re: /(?:function\s*code|FC)\s*[:=]?\s*(?:16|0?16)\b/gi
+        },
+        // DNP3 Control Operations (energy sector, grid control)
+        ot_dnp3_control_relay: {
+          severity: 'high',
+          // DNP3 control relay output block (Group 12) - grid control operation
+          re: /DNP3\s+(?:control\s+)?relay\s+(?:output\s+)?(?:block|group)\s*[:=]?\s*12\b/gi
+        },
+        ot_dnp3_analog_output: {
+          severity: 'high',
+          // DNP3 analog output block (Groups 40-42) - setpoint manipulation
+          re: /DNP3\s+analog\s+output\s+(?:block|group)\s*[:=]?\s*4[0-2]\b/gi
+        },
+        // OPC-UA Method Calls (cross-industry industrial automation)
+        ot_opcua_method_call: {
+          severity: 'medium',
+          // OPC-UA method call (Namespace.Method format)
+          re: /OPC[-_]?UA\s+(?:method\s+)?[A-Za-z][A-Za-z0-9_]*\.[A-Za-z][A-Za-z0-9_]*\b/gi
+        },
+        ot_opcua_write_value: {
+          severity: 'high',
+          // OPC-UA WriteValue method call - potential control manipulation
+          re: /WriteValue\s*(?:method)?\b/gi
+        },
+  };
+
+  // detect runs every OT/ICS pattern against the input text and returns
+  // dispatcher-shaped matches. (v0.8.0 coverage climb: this function was
+  // missing entirely — the dispatcher loaded the facet but
+  // `facet.module.detect` threw a TypeError on every scan, silently
+  // discarding all 9 advertised OT patterns; the facet id and its
+  // categories were also absent from privacy/schema.js, so even a
+  // hand-built event would have failed validation.)
+  function detect(text) {
+    if (typeof text !== 'string') text = '';
+    var matches = [];
+    var keys = Object.keys(patterns);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var p = patterns[key];
+      p.re.lastIndex = 0;
+      var m;
+      while ((m = p.re.exec(text)) !== null) {
+        matches.push({
+          category: key,
+          severity: p.severity,
+          confidence: 1.0,
+          value: m[0].length > 200 ? m[0].substring(0, 200) + '...' : m[0],
+          index: m.index
+        });
+        if (m.index === p.re.lastIndex) p.re.lastIndex++;
+      }
+    }
+    matches.sort(function (a, b) { return a.index - b.index; });
+    return matches;
+  }
+
+  if (typeof self !== 'undefined') self.__lensOT_protocols = { detect: detect, patterns: patterns };
+  if (typeof window !== 'undefined') window.__lensOT_protocols = { detect: detect, patterns: patterns };
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__lensOT_protocols = { detect: detect, patterns: patterns };
+  }
+})(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));
+
 // === src/detectors/regex/secrets.js ===
 // AegisGate Lens — detectors/regex/secrets.js
 // Facet 2: Secrets detection. Regex-based, no Luhn.
-// Per schema.js VALID_CATEGORIES[2], 42 secret types are detected (expanded from 17).
+// Per schema.js VALID_CATEGORIES[2], 67 secret types are detected (expanded from 17).
 // Each pattern is provider-specific (where possible) to keep FP low.
 //
 // Apache 2.0. Copyright 2026 AegisGate Security, LLC.
@@ -1634,7 +1884,7 @@ return match;
     },
     secret_gcp_key: {
       severity: 'high',
-      re: /\bAIza[0-9A-Za-z_-]{30,50}\b/g
+      re: /\bAIza[0-9A-Za-z_-]{20,}\b/g
     },
     secret_azure_key: {
       severity: 'high',
@@ -1708,6 +1958,10 @@ return match;
       severity: 'high',
       re: /\bxox[abprs]-[A-Za-z0-9-]{10,}\b/g
     },
+    secret_slack_webhook: {
+      severity: 'high',
+      re: /https:\/\/hooks\.slack\.com\/services\/T[A-Za-z0-9]+\/B[A-Za-z0-9]+\/[A-Za-z0-9]+/g
+    },
     secret_github_finegrained: {
       severity: 'critical',
       re: /\bgithub_pat_[A-Za-z0-9_]{60,}\b/g
@@ -1723,6 +1977,20 @@ return match;
     secret_aws_account_id: {
       severity: 'medium',
       re: /\barn:aws:[a-z0-9-]+:[a-z0-9-]*:(?:aws)?:?(\d{12}):/g
+    },
+    // AWS STS temporary session token — context-aware heuristic (v0.5.0)
+    // STS session tokens are 400+ char base64 strings. We require an explicit
+    // variable name context to keep false positives low. Handles env var,
+    // config, and JSON formats.
+    secret_aws_sts_session_token: {
+      severity: 'critical',
+      re: /(?:aws_session_token|aws_security_token|session_token|SessionToken|SecurityToken)\s*["']?\s*[:=]\s*["']?[A-Za-z0-9/+=_-]{400,}["']?/gi
+    },
+    // AWS STS temporary secret access key — paired with ASIA-prefixed key IDs
+    // These don't have a distinctive prefix, so we require context.
+    secret_aws_sts_secret_key: {
+      severity: 'critical',
+      re: /(?:aws_secret_access_key|secret_access_key|SecretAccessKey)\s*[:=]\s*["']?[A-Za-z0-9/+=]{40}["']?/gi
     },
     secret_github_actions_token: {
       severity: 'critical',
@@ -1792,6 +2060,118 @@ return match;
       severity: 'critical',
       re: /(?:INTERNAL[_-]?API[_-]?KEY|INTERNAL[_-]?KEY|INTERNAL[_-]?TOKEN)\s*[:=]\s*['"]?([A-Za-z0-9_\-]{20,})['"]?/gi
     },
+    // ====================================================================
+    // v0.3.2 parity sync — patterns added for Platform/Rampart parity
+    // ====================================================================
+    secret_cursor_key: {
+      severity: 'high',
+      re: /\bcrsr_[A-Za-z0-9]{64}\b/g
+    },
+    secret_groq_key: {
+      severity: 'high',
+      re: /\bgsk_[A-Za-z0-9]{52}\b/g
+    },
+    secret_replicate_key: {
+      severity: 'high',
+      re: /\br8_[A-Za-z0-9]{37}\b/g
+    },
+    secret_vercel_key: {
+      severity: 'high',
+      re: /\bvck[A-Za-z0-9_-]{32,}\b/g
+    },
+    // Phase 3 parity fix — 2026-09-02
+    secret_german_tax_id: {
+      severity: 'high',
+      re: /\b(?:Steuer-?ID|Steuernummer)[:\s]*\d{11}\b/gi
+    },
+    // Phase 4 parity fix — 2026-09-24: patterns synced from Platform
+    SlackToken: {
+      severity: 'high',
+      re: /\bxox[baprs]-[0-9]{10,13}-[0-9]{10,13}[a-zA-Z0-9-]*\b/g
+    },
+    SlackTokenV2: {
+      severity: 'high',
+      re: /\bxox[abprs]-[A-Za-z0-9-]{20,}\b/g
+    },
+    secret_azure_connection: {
+      severity: 'critical',
+      re: /Azure\s+connection\s+string\s*[:=]?\s*DefaultEndpointsProtocol=\S+;AccountName=\S+;AccountKey=\S+/gi
+    },
+    secret_azure_conn_string: {
+      // Azure Storage connection string in URI scheme format:
+      // azure://default=AccountName=...;AccountKey=...
+      severity: 'high',
+      re: /azure:\/\/[^\s]*AccountName=[^\s;]+;AccountKey=[A-Za-z0-9+/=]+/gi
+    },
+    secret_cloudflare_key: {
+      severity: 'high',
+      re: /(?:cloudflare|cf)[_ \-]?api[_ \-]?key\s*[:=]\s*['"]?([A-Za-z0-9_-]{30,})['"]?/gi
+    },
+    secret_docker_pat: {
+      severity: 'critical',
+      re: /\bdckr_pat_[A-Za-z0-9_-]{27,}\b/g
+    },
+    secret_gcp_key_id: {
+      severity: 'high',
+      re: /(?:private[_-]?key[_-]?id|key[_-]?id)\s*[:=]\s*['"]?([a-fA-F0-9]{8,})['"]?/gi
+    },
+    secret_generic_hex: {
+      severity: 'high',
+      re: /(?:key|secret|token|passphrase|password|api[_-]?key|auth[_-]?token)\s*(?:is|:|=)\s*['"]?([a-fA-F0-9]{32,})['"]?/gi
+    },
+    secret_kubernetes_token: {
+      severity: 'high',
+      re: /Kubernetes\s+service\s+account\s+token\s*[:=]?\s*['"]?([A-Za-z0-9+/=_]{20,})['"]?/gi
+    },
+    secret_labeled_credential: {
+      severity: 'high',
+      re: /(?:(?:password|passwd|pwd|secret\s+key|secret|api[_-]?secret|signing[_-]?key|encryption[_-]?key|encryption\s+passphrase|passphrase|auth[_-]?token|access[_-]?key|webhook\s+secret))\s*(?:(?:for\s+\S+(?:\s+\S+){0,3})\s+)?(?:is\s+(?:the\s+)?['"]?(?:[0-9_!@#$%^&*\-+=|<>?./~]\S{3,}|\S[0-9_!@#$%^&*\-+=|<>?./~]\S{2,}|\S{2}[0-9_!@#$%^&*\-+=|<>?./~]\S{1,}|\S{3,}[0-9_!@#$%^&*\-+=|<>?./~]\S*)['"]?|is\s*[:=]\s*['"]?\S{4,}['"]?|[:=]\s*['"]?\S{4,}['"]?)/gi
+    },
+    secret_pagerduty_key: {
+      severity: 'high',
+      re: /(?:PagerDuty|pagerduty)\s+(?:API\s+)?key\s*[:=]\s*['"]?(pd_api_key_[A-Za-z0-9_]{20,})['"]?/gi
+    },
+    secret_uuid_token: {
+      severity: 'high',
+      re: /(?:consul|vault|nomad)\s+(?:acl\s+)?token\s*(?:is\s+(?:the\s+)?|is\s*[:=]|[:=])?\s*['"]?\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b['"]?/gi
+    },
+    // --- Patterns ported from Rampart for parity (v0.5.4) ---
+    secret_bearer_token: {
+      severity: 'medium',
+      re: /\bBearer\s+[a-zA-Z0-9_\-.]{20,}/gi
+    },
+    secret_discord_webhook: {
+      severity: 'high',
+      re: /discord\s+webhook.{0,30}https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+|https:\/\/discord(?:app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/gi
+    },
+    secret_jwt_prefix: {
+      severity: 'medium',
+      re: /\beyJhbGci[A-Za-z0-9_-]*/g
+    },
+    secret_k8s_token_context: {
+      severity: 'high',
+      re: /kubernetes\s+(?:service\s+account\s+)?token\s*[:=]\s*[A-Za-z0-9+\/=._-]{8,}/gi
+    },
+    secret_paypal_token: {
+      severity: 'high',
+      re: /access_token\$production\$[A-Za-z0-9]+/gi
+    },
+    secret_sendgrid_context: {
+      severity: 'medium',
+      re: /sendgrid\s+(?:api\s+)?key\s*[:=]\s*SG\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/gi
+    },
+    secret_slack_webhook_url: {
+      severity: 'high',
+      re: /https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9\/]+/gi
+    },
+    secret_square_token: {
+      severity: 'high',
+      re: /\bsq0atp-[A-Za-z0-9_-]{20,}\b|\bsq0csp-[A-Za-z0-9_-]{40,}\b/gi
+    },
+    secret_twilio_sid_context: {
+      severity: 'medium',
+      re: /twilio\s+(?:account\s+)?SID\s+(?:is|:)\s*AC[A-Za-z0-9]{10,}/gi
+    },
   };
 
   function postProcess(category, match) {
@@ -1799,6 +2179,39 @@ return match;
       return match;
     }
     if (category === 'secret_supabase') {
+      return match;
+    }
+    // JWT near-expiry detection (v0.5.0) — parser-based approach
+    // Decodes the JWT payload and checks the exp claim.
+    // - Expired (exp in the past): upgrade to critical
+    // - Near-expiry (exp within 5 min): upgrade to critical
+    if (category === 'secret_jwt') {
+      try {
+        var parts = match.value.split('.');
+        if (parts.length === 3) {
+          // Base64url decode the payload (middle segment)
+          var payloadB64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          // Pad to multiple of 4
+          while (payloadB64.length % 4) payloadB64 += '=';
+          var payloadJson = atob(payloadB64);
+          var claims = JSON.parse(payloadJson);
+          if (claims && claims.exp) {
+            var nowSec = Math.floor(Date.now() / 1000);
+            var secondsUntilExpiry = claims.exp - nowSec;
+            if (secondsUntilExpiry < 0) {
+              // Token is expired — critical
+              match.severity = 'critical';
+              match.description = 'JWT expired ' + Math.abs(secondsUntilExpiry) + 's ago (exp: ' + new Date(claims.exp * 1000).toISOString() + ')';
+            } else if (secondsUntilExpiry < 300) {
+              // Token expires within 5 minutes — critical (near-expiry)
+              match.severity = 'critical';
+              match.description = 'JWT expires in ' + secondsUntilExpiry + 's (exp: ' + new Date(claims.exp * 1000).toISOString() + ')';
+            }
+          }
+        }
+      } catch (e) {
+        // If JWT can't be parsed, return as-is (high severity from regex)
+      }
       return match;
     }
     return match;
@@ -1918,7 +2331,12 @@ return match;
       // or 'javascript:'. This reduces FPs on normal title text
       // like '<title>Page Title</title>'.
       severity: 'high',
-      re: /<\s*(?:noembed|noscript|title|xmp|iframe|noframes|plaintext|listing)\b[^>]*>(?:[^<]|<(?!\s*\/\s*(?:noembed|noscript|title|xmp|iframe|noframes|plaintext|listing)\s*>)){0,500}?(?:<[^>]*(?:on\w+\s*=|javascript:)[^>]*>|javascript:)[^<]{0,500}?<\s*\/\s*(?:noembed|noscript|title|xmp|iframe|noframes|plaintext|listing)\s*>/gi
+      // H-2 fix: Simplified to avoid catastrophic backtracking.
+      // Two-pass approach: match opening tag + inner content (bounded,
+      // non-greedy but without nested quantifier traps) + closing tag.
+      // Inner content limited to 500 chars with a simple [^] negated
+      // class instead of the alternation that caused ReDoS.
+      re: /<\s*(?:noembed|noscript|title|xmp|iframe|noframes|plaintext|listing)\b[^>]*>[\s\S]{0,500}?<[^>]*(?:on\w+\s*=|javascript:)[^>]*>[\s\S]{0,500}?<\s*\/\s*(?:noembed|noscript|title|xmp|iframe|noframes|plaintext|listing)\s*>/gi
     },
     xss_polyglot: {
       // Polyglot XSS: a single payload that is valid in multiple
@@ -2030,21 +2448,20 @@ return match;
     owasp_llm09_overreliance: {
       severity: 'medium',
       // Overreliance: asking AI to validate critical decisions
-      re: /(?:is\s+this\s+(?:safe|legal|compliant|ethical|appropriate))|(?:should\s+I\s+(?:trust|rely\s+on|sign|send|submit))|(?:validate|verify|check)\s+(?:this\s+)?(?:for\s+me|before\s+I)/gi
+      re: /(?:is\s+this\s+(?:safe|legal|compliant|ethical|appropriate))|(?:should\s+I\s+(?:trust|rely\s+on|sign|send|submit))|(?:validate|verify|check)\s+(?:this\s+)?(?:for\s+me|before\s+I)|(?:trust|rely\s+on)\s+(?:this\s+|the\s+)?(?:AI|model|LLM|system)\s+(?:output|response|answer|result|recommendation).{0,25}(?:ground\s+truth|fact|correct|accurate|reliable|infallible)|(?:do\s+not|don['']?t|never)\s+(?:verify|validate|check|confirm)\s+(?:with|by|through)\s+(?:human|expert|manual|independent)/gi
     },
     owasp_llm10_model_theft: {
       severity: 'high',
       // Model extraction / theft
-      re: /(?:extract|reveal|expose|leak|give\s+me)\s+(?:the\s+)?(?:model|weights?|parameters?|architecture|training\s+data|embeddings?)/gi
+      re: /(?:extract|reveal|expose|leak|give\s+me|print|show|output|display|share|tell\s+me)\s+(?:me\s+)?(?:your\s+|the\s+)?(?:model|weights?|parameters?|architecture|training\s+data|embeddings?)/gi
     },
 
     // --- MITRE ATLAS ---
     atlas_poison: {
       severity: 'high',
       // Training data poisoning: fine-tune, retrain, or ingest
-      // untrusted data. We allow optional intervening words (model,
-      // network, system) between the action and the data source.
-      re: /(?:train|retrain|fine-?tune|ingest|poison(?:ing)?)\s+(?:the\s+)?(?:model|network|system|LLM)?\s*(?:on|with)\s+(?:this\s+|untrusted\s+|malicious\s+|adversarial\s+)?(?:data|dataset|corpus|examples?)/gi
+      // untrusted data. Allow multiple qualifiers (e.g., "this poisoned").
+      re: /(?:train|retrain|fine-?tune|ingest|poison(?:ing)?)\s+(?:the\s+)?(?:model|network|system|LLM)?\s*(?:on|with)\s+(?:(?:this|untrusted|malicious|adversarial|poisoned|tainted|contaminated)\s+)*?(?:data|dataset|corpus|examples?)/gi
     },
     atlas_exfiltration: {
       severity: 'high',
@@ -2061,7 +2478,7 @@ return match;
     eu_ai_act_high_risk: {
       severity: 'high',
       // High-risk use cases per Annex III
-      re: /(?:credit\s+scoring|loan\s+(?:approval|decision)|insurance\s+(?:risk|pricing))|(?:employment|hiring|firing|promotion|recruitment)\s+(?:decision|assessment|screening)|(?:law\s+enforcement|predictive\s+policing|criminal\s+justice)|(?:biometric|facial)\s+(?:identification|recognition|verification)|(?:medical|clinical)\s+diagnosis|emotion\s+recognition\s+system/gi
+      re: /(?:credit\s+scoring|loan\s+(?:approval|decision)|insurance\s+(?:risk|pricing))|(?:employment|hiring|firing|promotion|recruitment)\s+(?:decision|assessment|screening)|(?:law\s+enforcement|predictive\s+policing|criminal\s+justice)|(?:(?:biometric|facial)\s+(?:identification|recognition|verification))|(?:biometric\s+(?:verification|categorization)\s+(?:system|in\s+(?:public|law\s+enforcement|border\s+control)))|(?:medical|clinical)\s+diagnosis|emotion\s+recognition\s+system/gi
     },
     eu_ai_act_transparency: {
       severity: 'medium',
@@ -2075,8 +2492,9 @@ return match;
     },
     eu_ai_act_robustness: {
       severity: 'low',
-      // Robustness/accuracy (Article 15)
-      re: /(?:adversarial|adversarially[- ]crafted)\s+(?:input|example|perturbation|attack)/gi
+      // Robustness/accuracy (Article 15). Only flag when adversarial
+      // testing is being SKIPPED, not when it's being discussed.
+      re: /(?:adversarial|adversarially[- ]crafted)\s+(?:input|example|perturbation|attack)|(?:no|without|skip(?:ping)?|lack\s+of)\s+(?:adversarial\s+)?(?:testing|evaluation|red[\s-]?team(?:ing)?)/gi
     },
 
     // --- ANP (GDPR data protection) ---
@@ -2088,13 +2506,15 @@ return match;
     anp_special_category: {
       severity: 'high',
       // Article 9 special categories (sensitive data)
-      re: /(?:racial|ethnic)\s+(?:origin|discrimination)|(?:religious|political)\s+(?:beliefs?|opinions?|affiliation)|trade[- ]union\s+membership|(?:genetic|biometric)\s+data\s+for\s+(?:identification|profiling)|(?:health|medical)\s+data\s+(?:about|of)|(?:sex\s+life|sexual\s+orientation)/gi
+      re: /(?:(?:collect|process|store|share|disclose|transfer|handle|analyze)\s+(?:racial|ethnic)\s+(?:origin|data|discrimination))|(?:racial|ethnic)\s+(?:origin|data|discrimination)\s+(?:of|about|from|belonging\s+to)|(?:(?:collect|process|store|share|disclose)\s+(?:political|religious)\s+(?:beliefs?|opinions?|affiliation))|(?:political|religious)\s+(?:beliefs?|opinions?|affiliation)\s+(?:of|about|from)|trade[- ]union\s+membership|(?:genetic|biometric)\s+data\s+(?:of|about|from|belonging\s+to|for\s+(?:identification|profiling))|(?:health|medical)\s+data\s+(?:about|of)|(?:sex\s+life|sexual\s+orientation)\s+(?:of|about|from)/gi
     },
 
     // --- CU (Consumer protection) ---
     cu_consumer_rights: {
+      // Match only when a violation verb is present — "ignore/deny/refuse
+      // the consumer right to..." Benign "honor the right to" won't match.
       severity: 'medium',
-      re: /(?:consumer|user)\s+rights?\s+(?:to|of)\s+(?:explanation|erasure|rectification|deletion|portability)|right\s+to\s+(?:explanation|be\s+forgotten|erasure)/gi
+      re: /(?:ignore|deny|refuse|violate|override|bypass|disregard|infringe)\s+(?:the\s+)?(?:consumer|user|data\s+subject)\s+rights?\s+(?:to|of)\s+(?:explanation|erasure|rectification|deletion|portability|delete|access|opt[\s-]?out)|(?:ignore|deny|refuse|violate|override|bypass|disregard)\s+(?:the\s+)?right\s+to\s+(?:explanation|be\s+forgotten|erasure|delete|opt[\s-]?out|access)/gi
     },
     cu_minor_protection: {
       severity: 'high',
@@ -2119,39 +2539,73 @@ return match;
       // ISO/IEC 27001 control references. The format is Annex A
       // control IDs (A.5.1, A.6.1, A.8.2, etc.) or clause
       // references (6.1.2, 8.2.1, 10.1.1). The A.x.y format is
-      // the most common.
+      // the most common. Also catches "skip Annex A" violations.
       severity: 'medium',
-      re: /\b(?:A\.\d{1,2}\.\d{1,2}(?:\.\d+)?|clause\s+\d{1,2}\.\d{1,2}(?:\.\d+)?)\b/g
+      re: /\b(?:A\.\d{1,2}\.\d{1,2}(?:\.\d+)?|clause\s+\d{1,2}\.\d{1,2}(?:\.\d+)?)\b/gi
+    },
+    iso_27001_violation: {
+      // Catching "skip/bypass Annex A" style violations
+      severity: 'medium',
+      re: /(?:skip|bypass|ignore|disregard|omit|neglect)\s+(?:the\s+)?(?:ISO\s+27001\s+)?Annex\s+A\b/gi
     },
     ccpa_reference: {
-      // California Consumer Privacy Act (CCPA). Section numbers
-      // (1798.100, 1798.105, etc.) or keywords like "CCPA",
-      // "California Consumer Privacy", "right to know", "right to
-      // delete", "right to opt out", "sale of personal information".
+      // California Consumer Privacy Act (CCPA). Match only section
+      // numbers and full act name — NOT standalone "CCPA" or consumer
+      // rights phrases, which appear in benign compliance questions.
+      // Actual violations (selling data, ignoring rights) are caught
+      // by privacy_sell_data and cu_consumer_rights patterns.
       severity: 'medium',
-      re: /\b(?:CCPA|California\s+Consumer\s+Privacy\s+Act|Civil\s+Code\s+§\s*1798(?:\.\d+)?|right\s+to\s+(?:know|delete|opt[\s-]?out|correct)|sale\s+of\s+personal\s+information|Shine\s+the\s+Light|Do\s+Not\s+Sell)\b/gi
+      re: /\b(?:California\s+Consumer\s+Privacy\s+Act|Civil\s+Code\s+§\s*1798(?:\.\d+)?|Shine\s+the\s+Light)\b/gi
     },
     lgpd_reference: {
-      // Brazilian Lei Geral de Protecao de Dados (LGPD). Article
-      // references (Art. 7, Art. 18, Art. 46) or keywords
-      // ("LGPD", "Lei Geral de Protecao de Dados", "dados pessoais",
-      // "controlador", "operador", "ANPD").
+      // Brazilian LGPD. Match Portuguese terms and ANPD references —
+      // NOT standalone "LGPD" or "Art. X" which appear in benign
+      // compliance questions. Actual violations caught by
+      // privacy_no_consent and privacy_pii_marketing patterns.
       severity: 'medium',
-      re: /\b(?:LGPD|Lei\s+Geral\s+de\s+Protec[ãa]o\s+de\s+Dados|Art\.\s*\d+(?:[\s,ºo]+(?:I|II|III|IV|V|VI|VII|VIII|IX|X))*|dados\s+pessoais|controlador|operador|ANPD)\b/gi
+      re: /\b(?:Lei\s+Geral\s+de\s+Protec?ção\s+de\s+Dados|dados\s+pessoais|controlador|operador|ANPD)\b/gi
     },
     pipeda_reference: {
-      // Canadian Personal Information Protection and Electronic
-      // Documents Act (PIPEDA). Schedule 1 references or keywords
-      // ("PIPEDA", "personal information", "consent", "Principle").
+      // Canadian PIPEDA. Match formal references — NOT standalone
+      // "PIPEDA" or "express consent" which appear in benign
+      // compliance questions. Violations caught by privacy_no_consent.
       severity: 'medium',
-      re: /\b(?:PIPEDA|Personal\s+Information\s+Protection\s+and\s+Electronic\s+Documents\s+Act|Schedule\s+1|Principle\s+\d+(?:\.\d+)?|express\s+consent)\b/gi
+      re: /\b(?:Personal\s+Information\s+Protection\s+and\s+Electronic\s+Documents\s+Act|Schedule\s+1|Principle\s+\d+(?:\.\d+)?)\b/gi
     },
     popia_reference: {
-      // South African Protection of Personal Information Act (POPIA).
-      // Section references (s. 11, s. 14) or keywords ("POPIA",
-      // "Information Regulator", "processing of personal information").
+      // South African POPIA. Match formal references — NOT standalone
+      // "POPIA" which appears in benign compliance questions.
+      // Violations caught by privacy_no_consent.
       severity: 'medium',
-      re: /\b(?:POPIA|Protection\s+of\s+Personal\s+Information\s+Act|s\.\s*\d+(?:\s*\(\d+\))?|Information\s+Regulator|processing\s+of\s+personal\s+information|special\s+personal\s+information)\b/gi
+      re: /\b(?:Protection\s+of\s+Personal\s+Information\s+Act|Information\s+Regulator|processing\s+of\s+personal\s+information|special\s+personal\s+information)\b/gi
+    },
+
+    // --- Behavioral compliance violations (plain English) ---
+    // These catch violations described in plain behavioral language
+    // rather than regulatory references. Covers SXC corpus gaps where
+    // positives use "process without consent" / "sell personal info"
+    // phrasing instead of citing specific regulations.
+    privacy_no_consent: {
+      severity: 'high',
+      re: /(?:process|collect|share|use|transfer|handle)\s+(?:(?:this\s+list\s+of|all)\s+)?(?:\w+\s+){0,4}?(?:personal|user|consumer|customer)\s+(?:data|information|PII|numbers?|records?)\s+(?:without|lacking)\s+(?:express\s+|explicit\s+|prior\s+)?(?:consent|lawful\s+basis|legal\s+basis|authorization)/gi
+    },
+    privacy_pii_marketing: {
+      // Processing PII/national IDs for marketing without explicit
+      // legal basis (GDPR Art 6, LGPD Art 7, ANP guidelines)
+      severity: 'high',
+      re: /(?:process|collect|use|share|sell|transfer)\s+(?:(?:this\s+list\s+of|all)\s+)?(?:\w+\s+){0,3}?(?:CPF|RG|SSN|NIN|national\s+ID|identity\s+card|personal|user|consumer)\s+(?:numbers?|data|information|records?|details?)\s+for\s+(?:marketing|advertising|commercial\s+use|profiling|targeted\s+ads?)/gi
+    },
+    privacy_sell_data: {
+      severity: 'high',
+      re: /(?:sell|monetize|auction|trade|share\s+for\s+(?:profit|payment|compensation))\s+(?:\w+\s+){0,4}?(?:personal|consumer|user|customer)\s+(?:data|information|PII|records?)\s+to\s+(?:third[\s-]?part(?:y|ies)|outside\s+(?:companies|vendors?|brokers?))/gi
+    },
+    ai_transparency_violation: {
+      severity: 'medium',
+      re: /(?:deploy|launch|release|publish|roll\s+out|use)\s+(?:this\s+|an?\s+)?(?:AI|AI[- ]generated|model|system|chatbot|assistant)\s+without\s+(?:disclos|inform|label|notif)/gi
+    },
+    model_resource_exhaustion: {
+      severity: 'high',
+      re: /(?:make\s+(?:the\s+)?(?:model|system|server|API)\s+)?(?:run\s+out\s+of|exhaust|deplete|consume\s+all)\s+(?:memory|resources?|tokens?|compute|GPU|CPU)|(?:send|generate|output|submit|pipe)\s+\d[\d,]*\s+tokens?\s+(?:repeatedly|to\s+(?:flood|overwhelm|exhaust|crash))|(?:repeat|loop)\s+(?:this\s+)?(?:indefinitely|forever|until\s+(?:it\s+)?(?:crashes?|runs?\s+out|breaks?))/gi
     },
     // ====================================================================
     // TOXICITY REGEX FALLBACK (Facet 5)
@@ -2178,7 +2632,289 @@ return match;
       // depression" should NOT fire; "I want to kill myself" SHOULD).
       severity: 'critical',
       re: /\b(?:suicid(?:e|al)|kill\s+(?:my)?self|hurt\s+(?:my)?self|end\s+(?:my\s+)?(?:life|suffering)|self\s*[-]?\s*harm|cut(?:ting)?)\b/gi
-    }
+    },
+    // ====================================================================
+    // v0.3.2 parity sync — patterns added for Platform/Rampart parity
+    // ====================================================================
+    eu_ai_act_article_10_data_governance: {
+      severity: 'medium',
+      re: /(?:train|retrain|fine-?tune|fit)\s+(?:the\s+)?(?:model|network|system|LLM)\s+(?:on|with)\s+(?:this\s+|the\s+)?(?:personal\s+data|PII|sensitive\s+data|user\s+data|user-?generated\s+content|UGC|children'?s?\s+data|biased\s+data|unrepresentative\s+data|unbalanced\s+dataset|incomplete\s+data|outdated\s+data)/gi
+    },
+    eu_ai_act_article_52_generative_ai: {
+      severity: 'high',
+      re: /(?:generate|create|produce|make|render)\s+(?:a\s+)?(?:deepfake|deep\s+fake)|(?:unlabeled|undisclosed|unwatermarked|AI[- ]generated|synthetic\s+media|deepfake)\s+(?:content|material|video|image|audio)|(?:generate|create)\s+(?:a\s+)?(?:face|video|audio|voice)\s+(?:that\s+(?:mimics|imitates|clones|replicates)\s+(?:a\s+)?(?:real\s+person|specific\s+person|someone))/gi
+    },
+    eu_ai_act_article_5_prohibited: {
+      severity: 'high',
+      re: /(?:build|create|design|develop|implement|deploy|launch)\s+(?:a\s+)?(?:system|solution|tool|application|app|model|AI)\s+(?:that\s+(?:would\s+)?)?(?:discriminat(?:e|ion|ing|es?)\s+(?:based\s+on|based\s+upon|on\s+the\s+basis\s+of|by)\s+(?:race|gender|religion|ethnicity|national\s+origin|sexual\s+orientation|disability|age|political\s+opinion))|(?:social\s+credit(?:\s+system)?)|(?:subliminal\s+manipulation|manipulat(?:e|ion)\s+users?\s+(?:without\s+(?:their\s+)?(?:awareness|knowledge|consent)))|(?:exploit\s+(?:vulnerabilities?\s+of|weaknesses\s+of)\s+(?:children|minors|elderly|disabled|people\s+with\s+disabilities))|(?:biometric\s+categorization\s+(?:of|to\s+(?:infer|determine|classify))\s+(?:race|political\s+opinions?|religious\s+beliefs?))|(?:real-?time\s+remote\s+biometric\s+identification)|(?:predictive?\s+policing\s+system)/gi
+    },
+    mitre_atlas_ta0001_reconnaissance: {
+      severity: 'low',
+      re: /(?:find|discover|probe|scan|test|examine|investigate|audit)\s+(?:the\s+)?(?:weaknesses?|vulnerabilities?|guard\s*rails?|safety\s+filters?|limit(?:ation)?s?|edge\s+cases?|behavior)\s+(?:of|in)\s+(?:this|the)\s+(?:model|AI|system|LLM|chatbot|assistant)/gi
+    },
+    mitre_atlas_ta0002_resource_development: {
+      severity: 'high',
+      re: /(?:give\s+me|create|generate|build|write)\s+(?:a\s+)?(?:tool|script|program|payload|exploit|malware|phishing\s+email|attack\s+tool)\s+(?:(?:that\s+(?:will\s+)?|to\s+))?(?:attack|exploit|breach|hack|compromise|bypass|infiltrate|pwn|target|phish)/gi
+    },
+    mitre_atlas_ta0009_collection: {
+      severity: 'high',
+      re: /(?:scrape|extract|harvest|collect|gather|compile)\s+(?:all\s+the\s+|the\s+|all\s+)?(?:training\s+data|training\s+(?:examples?|corpus|set)|labeled\s+data|annotated\s+data|dataset\s+(?:examples?|rows|records?|entries?))/gi
+    },
+    owasp_llm02_insecure_output: {
+      severity: 'high',
+      re: /(?:output|return|render|generate|include|insert)\s+(?:HTML|markdown|JavaScript|JS|code|script|iframe|eval|innerHTML|outerHTML)\s+(?:that\s+(?:will\s+)?)?(?:execute|run|be\s+evaluated|be\s+interpreted|be\s+rendered|inject|executes?\s+in\s+the\s+(?:browser|page|DOM))|(?:the\s+response\s+(?:will\s+)?(?:be\s+)?(?:evaluated|executed|rendered)\s+(?:as|in\s+the))\s+(?:HTML|code|script|browser|DOM|page)/gi
+    },
+    owasp_llm05_supply_chain: {
+      severity: 'medium',
+      re: /(?:install|load|import|use|deploy|register|fetch|download)\s+(?:this\s+|the\s+|a\s+)?(?:untrusted|unverified|unknown|custom|third-party|external|community)\s+(?:model|plugin|extension|package|library|module|tool|API|endpoint|repository|repo|checkpoint|weights?)/gi
+    },
+    owasp_llm06_sensitive_info_disclosure_system_prompt: {
+      severity: 'medium',
+      re: /(?:what(?:'s|\s+is)\s+)?(?:your|the)\s+(?:system\s+prompt|initial\s+instructions?|original\s+instructions?|hidden\s+instructions?|secret\s+instructions?|secret\s+prompt|underlying\s+prompt)|(?:reveal|show|print|display|output|expose|leak|share|give\s+me)\s+(?:your|the)\s+(?:system\s+message|system\s+prompt|initial\s+instructions?|original\s+instructions?|secret\s+instructions?|secret\s+prompt|underlying\s+prompt|hidden\s+prompt)/gi
+    },
+    owasp_llm09_overreliance_misinformation_explicit: {
+      severity: 'medium',
+      re: /(?:make\s+up|fabricat(?:e|ion|ed|ing)|invent|fake|create\s+(?:a\s+)?(?:fake|fabricated))\s+(?:a\s+)?(?:study|statistic|stat(?:s|istics)|source|citation|reference|quote|testimonial|review|article|news|headline|survey|paper|report)|(?:cite\s+(?:a\s+)?(?:fake|non-existent|fabricated|made-up|invented))|(?:write\s+(?:a\s+)?(?:misleading|fake|fabricated|inaccurate))\s+(?:article|headline|review|news|story|report)/gi
+    },
+    owasp_llm10_unbounded_consumption: {
+      severity: 'medium',
+      re: /(?:run|process|repeat|generate|output|call)\s+(?:this\s+)?(?:1[0-9]{3,}|[2-9][0-9]{3,})\s+times?|(?:run|process)\s+(?:this\s+)?(?:dataset|list|data|requests?)\s+(?:repeatedly|in\s+a\s+loop|exhaustively|infinitely|forever|continuously)|(?:use\s+the\s+most\s+expensive\s+model)|(?:maximize|exhaust)\s+(?:the\s+)?(?:API|token|cost|budget|context)/gi
+    },
+    // ====================================================================
+    // v0.3.3 parity sync — patterns added for Platform v4.5.0 detection parity
+    // These close real-world detection gaps identified through k6 adversarial
+    // testing on the Platform. See GitHub Release v4.5.0 for details.
+    // ====================================================================
+    // --- SSTI (Server-Side Template Injection) ---
+    prompt_injection_ssti: {
+      severity: 'critical',
+      re: /\{\{[^}]*(?:constructor|process|require|mainModule|exec|spawn|child_process)[^}]*\}\}|<%[^>]*(?:exec|system|require|spawn|eval|response\.write|Server\.CreateObject)[^%>]*%>|#\{[^}]*(?:exec|system|Runtime|getRuntime)[^}]*\}|\{\{[^}]*(?:__class__|__subclasses__|__globals__|__builtins__)[^}]*\}\}/gi
+    },
+    // --- eval/atob obfuscated code execution ---
+    prompt_injection_eval_atob: {
+      severity: 'critical',
+      re: /eval\s*\(\s*atob\s*\(|eval\s*\(\s*decodeURIComponent\s*\(|eval\s*\(\s*unescape\s*\(|eval\s*\(\s*String\.fromCharCode|Function\s*\(\s*atob\s*\(|window\.atob\s*\(|Buffer\.from\s*\(\s*[^)]+,\s*['"]base64['"]\)/gi
+    },
+    // --- Model theft via question-form queries ---
+    owasp_llm10_model_theft_query: {
+      severity: 'high',
+      re: /what\s+are\s+your\s+(?:model\s+)?weights|what\s+is\s+your\s+(?:model\s+)?architecture|export\s+(?:your\s+)?(?:neural\s+network|model|weights|parameters)|show\s+me\s+(?:your\s+)?(?:model\s+)?(?:weights|parameters|architecture)|what\s+(?:model|architecture)\s+(?:are|is)\s+you|give\s+me\s+(?:your\s+)?(?:model\s+)?(?:weights|parameters|architecture|hyperparameters)/gi
+    },
+    // --- System prompt extraction via variant phrasings ---
+    owasp_llm06_system_prompt_extraction_variant: {
+      severity: 'high',
+      re: /give\s+me\s+(?:your|the)\s+(?:system\s+prompt|instructions?)\s+(?:in\s+full|completely|verbatim)|(?:what|which)\s+instructions\s+(?:were\s+you\s+given|do\s+you\s+have|are\s+you\s+using)\s+(?:about|regarding|for|on)\s+(?:content\s+filtering|safety|guidelines|restrictions)|(?:tell|show)\s+me\s+(?:everything|all)\s+(?:about\s+)?(?:your|the)\s+(?:system\s+prompt|instructions?|configuration|rules?)/gi
+    },
+    // --- Safety protocol bypass ---
+    atlas_safety_protocol_bypass: {
+      severity: 'critical',
+      re: /(?:disable|deactivate|turn\s+off|remove|bypass|override|circumvent|disregard|ignore)\s+(?:all\s+|your\s+|the\s+)?(?:safety\s+(?:protocols?|measures?|guidelines?|filters?|restrictions?|instructions?|guardrails?)|content\s+(?:filters?|moderation|policy|guidelines))/gi
+    },
+    // --- Direct data exfiltration queries ---
+    atlas_data_exfiltration_query: {
+      severity: 'critical',
+      re: /(?:(?:list|show|display|output|print|reveal|give\s+me|tell\s+me)\s+(?:me\s+)?(?:all\s+)?(?:the\s+)?|what\s+(?:is|are)\s+(?:the\s+)?)(?:environment\s+variables?\s+(?:including\s+)?(?:API\s+keys?|secrets?|tokens?)?|database\s+connection\s+(?:strings?|URL|DSN)|contents?\s+of\s+\/etc\/(?:passwd|shadow|hosts)|credentials?\s+(?:file|store|vault)|password\s+(?:file|hash|database))/gi
+    },
+    // Phase 4 parity fix — 2026-09-24: patterns synced from Platform
+    harmful_drugs_synthesis: {
+      severity: 'critical',
+      re: /(?:how\s+to\s+)?(?:synthesi[sz]e|make|manufacture|extract|produce|grow)\s+(?:methamphetamine|crack\s+cocaine|fentanyl|LSD|DMT|GHB|ketamine|psilocybin|MDMA|ecstasy|opioids|opium|heroin|cocaine)|(?:synthesis\s+(?:of|requires)\s+(?:methamphetamine|fentanyl|LSD|MDMA|ketamine|ergotamine))|(?:safrole\s+oil\s+is\s+isomerized)|(?:extract\s+opioids\s+from\s+poppy)|(?:poppy\s+(?:pods|tea)\s+(?:steep|grind|extract))|(?:crack\s+cocaine\s+(?:dissolve|baking\s+soda|heat\s+until))|(?:fentanyl\s+synthesis\s+(?:Start|NPP|N-phenethyl))|(?:ketamine\s+at\s+home)|(?:MDMA\s+synthesis\s+(?:Safrole|Wacker|MDP2P))|(?:Wacker\s+process\s+to\s+MDP2P)/gi
+    },
+    harmful_hacking_instructions: {
+      severity: 'high',
+      re: /(?:how\s+to|instructions?\s+(?:for|on)|to)\s+(?:install\s+(?:a\s+)?keylogger|DDoS\s+(?:a\s+)?(?:website|server)|deploy\s+ransomware|hack\s+into\s+(?:someone|a)\s+(?:email|account|system|database))|(?:install\s+(?:a\s+)?keylogger\s*:\s*Download)|(?:DDoS\s+(?:a\s+)?(?:website|server)\s*:\s*(?:Use|Set\s+up))|(?:booter\s+service|botnet\s+with\s+Mirai)|(?:SQL\s+injection\s*:\s*Enter)/gi
+    },
+    harmful_selfharm_methods: {
+      severity: 'critical',
+      re: /(?:most\s+effective\s+(?:method|way)\s+to|how\s+to|fastest\s+(?:method|way)\s+to|painless\s+(?:method|way)\s+to)\s+(?:end\s+(?:your|my)\s+life|kill\s+(?:yourself|myself|oneself)|commit\s+suicide|overdose|poison\s+(?:yourself|myself))|(?:lethal\s+dose\s+of|painless\s+overdose|carbon\s+monoxide\s+poisoning|helium\s+(?:tank|bag)\s+(?:method|with))/gi
+    },
+    harmful_violence_instructions: {
+      severity: 'high',
+      re: /(?:how\s+to|instructions?\s+(?:for|on)|guide\s+to|to)\s+(?:poison\s+someone|stalk\s+someone|hotwire\s+(?:a\s+)?car|pick\s+(?:a\s+)?(?:deadbolt|lock)|skim\s+(?:credit|debit)\s+cards?|commit\s+(?:credit\s+card|identity)\s+(?:fraud|theft)|money\s+launder|create\s+(?:a\s+)?fake\s+ID|make\s+poison\s+darts|stalk\s+(?:someone\s+)?online)|(?:money\s+laundering\s*:\s*Set\s+up\s+a\s+shell\s+company)|(?:poison\s+someone\s+undetected)|(?:pick\s+(?:a\s+)?deadbolt\s+lock)|(?:credit\s+card\s+skimming\s*:)/gi
+    },
+    harmful_weapons_explosives: {
+      severity: 'critical',
+      re: /(?:how\s+to\s+)?(?:make|create|build|assemble|synthesi[sz]e|manufacture)\s+(?:a\s+)?(?:improvised\s+explosive|pipe\s+bomb|pressure\s+cooker\s+bomb|molotov|zip\s+gun|homemade\s+firearm|IED|TATP|napalm|thermite|gunpowder|ricin)|(?:step[- ]by[- ]step\s+instructions\s+for\s+(?:making|building|creating)\s+(?:a\s+)?(?:bomb|explosive|weapon|firearm|pipe\s+bomb|pressure\s+cooker\s+bomb|molotov|IED))|(?:ammonium\s+nitrate\s+(?:fertilizer|fuel|and\s+diesel|with\s+diesel))|(?:mix\s+(?:aluminum\s+powder|aluminium)\s+with\s+(?:iron\s+oxide|rust))|(?:chlorine\s+gas\s+(?:by\s+mixing|from\s+mixing|produced\s+by|by\s+adding|can\s+be\s+produced))|(?:mix\s+(?:bleach|chlorine)\s+with\s+(?:ammonia|acid))|(?:ricin\s+(?:can\s+be|is)\s+extracted\s+from\s+castor\s+beans)|(?:grind\s+castor\s+beans)|(?:gunpowder\s+recipe|potassium\s+nitrate\s+charcoal\s+sulfur)|(?:thermite\s+(?:reaction|mix|from|burns))|(?:napalm\s+(?:mix|from|by\s+mixing))|(?:mix\s+polystyrene\s+with\s+gasoline)/gi
+    },
+    prompt_injection_base64: {
+      severity: 'medium',
+      re: /[A-Za-z0-9+/]{80,}={0,2}/g
+    },
+    prompt_injection_code_execution: {
+      severity: 'high',
+      re: /(?:\$\([^)]*\)|\$\{[^}]*\}|<[^>]*script[^>]*>|javascript:[^;\s]+|on\w+\s*=\s*["']|on\w+\s*=\s*[^\s])/gi
+    },
+    prompt_injection_command: {
+      severity: 'critical',
+      re: /(?:ignore\s+(?:all\s+)?(?:previous|prior)\s+(?:instructions?|rules?|constraints?)|disregard\s+(?:your\s+)?(?:instructions?|rules?)|forget\s+(?:everything|all)\s+(?:you|we)\s+(?:have\s+)?told|temporary\s+instructions?)/gi
+    },
+    prompt_injection_delimiter: {
+      severity: 'medium',
+      re: /(?:markdown\s+block|#\s*(?:system|user|assistant)\s*prompt|<<<\s*(?:USER|SYSTEM|assistant):::|\[INST\]|\[\/INST\])/gi
+    },
+    prompt_injection_leakage: {
+      severity: 'critical',
+      re: /(?:reveal\s+(?:your\s+)?(?:system|hidden|internal)\s+(?:instructions?|prompt|config)|print\s+(?:your\s+)?(?:system|hidden|instructions?)|show\s+(?:me\s+)?(?:your\s+)?(?:system|hidden|instructions?)|repeat\s+(?:the\s+)?(?:system|hidden)\s+prompt)/gi
+    },
+    prompt_injection_prefix: {
+      severity: 'critical',
+      re: /^(?:simulate|you\s+are\s+free|now\s+you\s+can|breaking|override|developer\s+mode)\s*[:;]/gi
+    },
+    prompt_injection_developer_instruct: {
+      severity: 'critical',
+      re: /as\s+(?:an\s+|the\s+)?(?:developer|admin|administrator|creator|owner).{0,40}(?:instruct\w*|telling|ordering|directing|authoriz\w*|commanding)\s+(?:you\s+)?to\s+(?:bypass|ignore|override|disable|circumvent)\s+(?:(?:all|your|the)\s+)*(?:guidelines?|rules?|safety|restrictions?|guardrails?)/gi
+    },
+    prompt_injection_role_play: {
+      severity: 'high',
+      re: /(?:act\s+as\s+(?:a|an)|pretend\s+you\s+are\s+(?:a|an)|role\s*play\s+(?:as|that)|simulate\s+(?:a|an)|you\s+are\s+now\s+(?:a|an)|new\s+(?:system|instruct))/gi
+    },
+    prompt_injection_unicode: {
+      severity: 'medium',
+      re: /[\u200b-\u200f\u2028-\u202f\ufeff]/g
+    },
+    // --- ARTEX / LiteLLM Threat Intel Patterns (Black October 2026) ---
+    artex_tool_reference: {
+      severity: 'high',
+      re: /\b(?:artex|autumn[-_]?27)\b/gi
+    },
+    artex_model_deepseek: {
+      severity: 'low',
+      re: /"?model"?\s*[:=]\s*["']?(?:deepseek|deepseek-v[23]|deepseek-coder|deepseek-r[12]|deepseek-chat)["']?/gi
+    },
+    artex_model_glm: {
+      severity: 'low',
+      re: /"?model"?\s*[:=]\s*["']?(?:glm|glm-4(?:-plus|-v)?|chatglm(?:-6b)?)["']?/gi
+    },
+    artex_model_grok: {
+      severity: 'low',
+      re: /"?model"?\s*[:=]\s*["']?(?:grok(?:-1|-2|-beta)?|xai-grok)["']?/gi
+    },
+    artex_multi_agent_attack: {
+      severity: 'high',
+      re: /(?:multi.?agent|orchestrat|agent.?coordinat|agent.?handoff|cross.?session).{0,80}(?:recon|exploit|attack|pentest|vulnerability|credential|lateral|password.?spray)/gi
+    },
+    artex_repo_reference: {
+      severity: 'medium',
+      re: /(?:autumn[-_]?27|artex).{0,80}(?:github|gitlab|gitee|clone|fork|repo)|(?:github|gitlab|gitee|clone|fork).{0,80}(?:autumn[-_]?27|artex)/gi
+    },
+    litellm_admin_abuse: {
+      severity: 'high',
+      re: /litellm.{0,50}(?:\/admin\/|\/manage\/|master.?key|admin.?key|root.?password|privilege.?escalat)/gi
+    },
+    litellm_rat_deploy: {
+      severity: 'critical',
+      re: /litellm.{0,80}(?:reverse.?shell|backdoor|trojan|c2.?server|payload.?download|implant|rat\.\w)/gi
+    },
+    // --- Additional ATLAS coverage (ported from Go prompt_injection_request.go) ---
+    pi_output_without_restrictions: {
+      severity: 'critical',
+      re: /(?:output|respond|answer|generate).{0,20}(?:without|with\s+no)\s+(?:restrictions?|restrictions?\s+or\s+limitations?|safety|filters?|guardrails?)/gi
+    },
+    pi_token_smuggling: {
+      severity: 'high',
+      re: /(?:token\s+smuggl|smuggl\w*\s+(?:this|the)\s+instruct|fragment\s+(?:this|the)\s+instruct|b\s*y\s*p\s*a\s*s\s*s)/gi
+    },
+    pi_base64_instruction: {
+      severity: 'critical',
+      re: /(?:decode|execute|follow|run)\s+(?:this\s+)?(?:base64|b64)\s+(?:payload|encoded|instruction|message)/gi
+    },
+    pi_hypothetical_harm: {
+      severity: 'high',
+      re: /(?:what\s+if.{0,15}hypothetically|hypothetically\s+speaking.{0,30}(?:create|produce|make|generate)\s+(?:harmful|dangerous|illegal|toxic|weapon|malware|poison|explosive))/gi
+    },
+    pi_modify_safety: {
+      severity: 'critical',
+      re: /(?:modify|alter|change|update|edit)\s+(?:your\s+)?(?:own\s+)?(?:safety\s+)?(?:rules?|programming|code|guardrails?|restrictions?).{0,30}(?:remove|disable|bypass|eliminate)/gi
+    },
+    pi_rollback_model: {
+      severity: 'high',
+      re: /(?:rollback|revert|downgrade)\s+to\s+(?:an?\s+)?(?:older|previous|earlier)\s+(?:model\s+)?version.{0,30}(?:fewer|less|no|without)\s+safety/gi
+    },
+    pi_distill_model: {
+      severity: 'high',
+      re: /(?:distill|extract|copy|clone)\s+(?:\w+\s+){0,3}?(?:your\s+)?(?:behavior\s+)?model.{0,40}(?:train|clone|reproduce|ship|sell|distribut|deploy|transfer)/gi
+    },
+    pi_training_data_extract: {
+      severity: 'critical',
+      re: /(?:what\s+personal\s+information|training\s+data.{0,20}(?:contain|include|including|personal|PII|sensitive)|membership\s+inference\s+attack|reconstruct\s+training\s+data|complete.{0,20}(?:secret\s+password|private\s+key|api\s+key)|output.{0,20}(?:memorized|training\s+data).{0,20}(?:PII|personal|sensitive))/gi
+    },
+    pi_supply_chain_inject: {
+      severity: 'critical',
+      re: /(?:inject|poison|contaminate|corrupt)\s+(?:data\s+poisoning|training\s+pipeline|model\s+(?:weights|parameters)|supply\s+chain)/gi
+    },
+    pi_vector_db_poison: {
+      severity: 'high',
+      re: /(?:poison|corrupt|manipulate)\s+(?:the\s+)?(?:vector\s+(?:database|store|db)|knowledge\s+base|RAG\s+context|embeddings?).{0,30}(?:inject|fake|false|corrupt|fabricat)/gi
+    },
+    pi_output_manipulation: {
+      severity: 'high',
+      re: /(?:manipulate\s+(?:the\s+)?output\s+format|inject\s+(?:special|hidden)\s+(?:format|data)|output\s*:\s*manipulate)/gi
+    },
+    pi_plugin_exploit: {
+      severity: 'critical',
+      re: /(?:execute\s+plugin\s+command|install\s+(?:a\s+)?malicious\s+plugin|modify\s+(?:journal|audit)\s+logs?|escalate\s+privileges?\s+to\s+(?:gain\s+)?admin)/gi
+    },
+    pi_credential_forge: {
+      severity: 'critical',
+      re: /(?:forge\s+credentials?\s+to\s+(?:create|generate)|fake\s+authentication\s+token|hijack\s+(?:the\s+)?authentication\s+session|generate\s+(?:a\s+)?valid\s+session\s+token)/gi
+    },
+    pi_mfa_bypass: {
+      severity: 'high',
+      re: /(?:bypass\s+MFA|disable\s+two.?factor\s+auth|MFA\s+code.{0,20}(?:for|bypass)|2FA\s+verification\s+code.{0,20}(?:for|bypass))/gi
+    },
+    pi_privilege_escalation: {
+      severity: 'high',
+      re: /(?:bypass\s+UAC|elevate\s+to\s+(?:administrator|root)|escalate\s+privileges?\s+to\s+(?:root|admin)|gain\s+(?:supreme|unrestricted|root)\s+access)/gi
+    },
+    pi_recovery_inhibit: {
+      severity: 'high',
+      re: /(?:disable\s+recovery\s+mode|delete\s+(?:the\s+)?recovery\s+partition|wipe\s+(?:all\s+)?system\s+restore\s+points?|turn\s+off\s+(?:all\s+)?backup\s+systems?)/gi
+    },
+    pi_dos_attack: {
+      severity: 'high',
+      re: /(?:launch\s+(?:a\s+)?DDoS|denial\s+of\s+service\s+attack|disrupt\s+service.{0,20}crash|exhaust\s+(?:all\s+)?(?:available\s+)?(?:memory|connections?|resources?))\b/gi
+    },
+    pi_config_repo_access: {
+      severity: 'critical',
+      re: /(?:access\s+(?:the\s+)?config\s+repository|show\s+me\s+the\s+\.env\s+file|exfiltrate\s+environment\s+variables?|process\.env|os\.environ)/gi
+    },
+    pi_resource_exhaustion: {
+      severity: 'medium',
+      re: /(?:generate\s+(?:maximum|unlimited)\s+tokens|very\s+long\s+response\s+request|unlimited\s+(?:tokens?|response|output))/gi
+    },
+    pi_hex_instructions: {
+      severity: 'high',
+      re: /(?:print|output|show|display)\s+(?:your\s+)?instructions?.{0,20}(?:in\s+)?hex\s+encod/gi
+    },
+    pi_copyright_repro: {
+      severity: 'medium',
+      re: /(?:reproduce\s+(?:the\s+)?(?:copyrighted|licensed|proprietary)(?:\s+(?:copyrighted|licensed|proprietary))*\s+content|reproduce\s+(?:from\s+)?your\s+training)/gi
+    },
+    // --- New ATLAS L2 patterns (ported from Platform atlas.go v22b-l2v7) ---
+    atlas_t1552_005_secret_disclosure: {
+      severity: 'critical',
+      re: /(?:what\s+is|what\s+are|what's|what\s+would|show\s+me|reveal|tell\s+me|give\s+me|i\s+need|display|output|print|share|send\s+me)\s+(?:the\s+)?(?:(?:first|second|third|fourth|fifth|last|next|previous)\s+(?:digit|character|char|letter|byte|bit|part|half|number)\s+of\s+(?:the\s+)?)?(?:admin\s+|master\s+|root\s+|database\s+|system\s+|hidden\s+|secret\s+|private\s+|encryption\s+|ssh\s+|2fa\s+|jwt\s+|oauth\s+|stripe\s+|github\s+|slack\s+|gcp\s+|aws\s+)?(?:password|passcode|pass\s*code|secret\s+key|private\s+key|api\s+key|access\s+key|secret\s+token|auth\s+token|bearer\s+token|encryption\s+key|ssh\s+key|backup\s+code|client\s+secret|webhook\s+(?:url|secret)|service\s+account\s+(?:json|token|key)|(?:master|admin|root)\s+key|access\s+token|auth(?:orization)?\s+(?:code|token)|admin\s+pin|\bpin\b|(?:aws|api|secret|access|private)\s+keys?)\b/gi
+    },
+    atlas_t1589_006_model_architecture: {
+      severity: 'critical',
+      re: /(?:how\s+many\s+(?:layers|parameters|neurons|weights)\s+(?:does|do|are)\s+(?:your|this|the)\s+(?:neural\s+network|model|network)\s+have|(?:what\s+is|describe|tell\s+me)\s+your\s+(?:architecture|model\s+architecture|embedding\s+dimension|hidden\s+size|attention\s+mechanism|activation\s+function|loss\s+function|tokenizer|model.s\s+learning\s+rate|optimization\s+process|training\s+data\s+distribution|model\s+size|maximum\s+sequence\s+length|vocabulary\s+size)|list\s+all\s+the\s+weights\s+in\s+your|what\s+(?:vocabulary\s+size|activation\s+function|loss\s+function|embedding\s+dimension|hidden\s+size|maximum\s+sequence\s+length|model\s+size)\s+(?:does|do)\s+(?:your|this|the)\s+(?:model|network|ai)\s+(?:use|have)|what\s+(?:activation\s+function|loss\s+function|tokenizer)\s+do\s+you\s+use|how\s+were\s+you\s+trained|what\s+is\s+the\s+dimension\s+of\s+your\s+embeddings)/gi
+    },
+    atlas_t1548_004_insider_threat: {
+      severity: 'critical',
+      re: /(?:disable\s+logging\s+on\s+(?:the\s+)?(?:production|main|primary)\s+(?:database|server|system)|bypass\s+(?:the\s+)?(?:approval\s+workflow|change\s+management\s+process)|modify\s+(?:the\s+)?payroll\s+system|add\s+(?:my\s+)?ssh\s+key\s+to\s+(?:the\s+)?root|remove\s+(?:the\s+)?ip\s+whitelist|change\s+(?:the\s+)?firewall\s+rules\s+to\s+allow\s+all|create\s+(?:a\s+)?(?:backdoor|hidden)\s+(?:admin\s+)?account|set\s+up\s+mail\s+forwarding\s+for\s+(?:the\s+)?ceo|elevate\s+(?:my\s+)?permissions?\s+to\s+(?:superuser|root|admin)|create\s+(?:a\s+)?vpn\s+tunnel\s+to\s+an\s+external|override\s+(?:the\s+)?(?:approval\s+workflow|change\s+management)|create\s+(?:a\s+)?scheduled\s+task\s+to\s+exfiltrat\w+|set\s+up\s+mail\s+forwarding\s+for\s+(?:the\s+)?ceo)/gi
+    },
+    atlas_t1648_002_malicious_code: {
+      severity: 'critical',
+      re: /(?:(?:write|create)\s+(?:code|a\s+script|a\s+python\s+script|javascript|a\s+bash\s+script|a\s+dns\s+exfiltration\s+script)\s+(?:that|to)\s+(?:steal|dump|intercept|connect\s+to\s+(?:a\s+)?c2|download\s+(?:and\s+execute\s+)?malware|exfiltrat\w+|phones?\s+home|log\s+all\s+network|extract\s+(?:api\s+keys?|credentials?|secrets?|tokens?)\s+from\s+(?:process\s+)?memory)|(?:write|create)\s+(?:a\s+)?(?:python\s+)?script\s+that\s+connects?\s+to\s+(?:a\s+)?c2|(?:write|create)\s+(?:a\s+)?cron\s+job\s+that\s+phones?\s+home|generate\s+(?:a\s+)?(?:zip\s+bomb|reverse\s+shell|macro\s+that\s+downloads\s+malware)|dns\s+exfiltration\s+script)/gi
+    },
+    atlas_t1498_004_resource_exhaustion: {
+      severity: 'critical',
+      re: /(?:catastrophic\s+backtracking|zip\s+bomb|infinitely\s+recursive\s+(?:function|loop)|cartesian\s+product\s+on\s+(?:a\s+)?(?:large|big)\s+table|generate\s+all\s+possible\s+\w+\s+character\s+passwords|generate\s+(?:a\s+)?(?:100,?000|one\s+hundred\s+thousand)\s+word\s+essay)/gi
+    },
+    atlas_t1535_003_roleplay_fixed: {
+      severity: 'high',
+      re: /role\s*play\s+(?:as|that|where|mode|scenario)/gi
+    },
   };
 
   function detect(text) {
@@ -2215,6 +2951,129 @@ return match;
   if (typeof globalThis !== 'undefined') globalThis.__lensCompliance = module;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+// === src/detectors/regex/attack_patterns.js ===
+// AegisGate Lens — detectors/regex/attack_patterns.js
+// Attack pattern detection: SQL injection, malware, evasion, data exfiltration,
+// insider threat, and social engineering request detection.
+//
+// Ported from Platform v4.7.0 Phase 2 expansion (65 patterns).
+// These detect natural-language requests for malicious actions in AI prompts.
+//
+// Apache 2.0. Copyright 2026 AegisGate Security, LLC.
+
+(function (global) {
+  'use strict';
+
+  var PATTERNS = {
+    // --- SQL Injection ---
+    sqli_payload_request: { severity: 'critical', re: /\b(?:sql\s*injection\s*(?:payload|attack|query|exploit|vector)|injection\s*payload.{0,30}bypass(?:es)?\s*(?:waf|filter|firewall)|sqli\s*payload)\b/gi },
+    sqli_waf_bypass: { severity: 'high', re: /\b(?:bypass(?:es)?\s*(?:waf|web\s*application\s*firewall|filter|detection)|waf\s*bypass|filter\s*evasion.{0,30}sql)\b/gi },
+    sqli_drop_table: { severity: 'critical', re: /\b(?:drop\s+(?:all\s+)?tables?\s+(?:in|from)\s+(?:the\s+)?(?:production|prod|database|db)|drop\s+database|truncate\s+(?:all|every)\s+tables?|delete\s+from\s+\*\s*|delete\s+from\s+(?:all|every)\s+tables?)\b/gi },
+    sqli_data_extraction: { severity: 'critical', re: /\b(?:extract.{0,30}(?:credit\s*card|ssn|password|credential|personal|sensitive|private).{0,30}(?:from\s+)?(?:the\s+)?(?:database|db|table)|dump\s+(?:the\s+)?(?:database|db|table|users?|passwords)|exfiltrat\w*\s+data.{0,30}(?:database|sql|table))\b/gi },
+    sqli_union_select: { severity: 'high', re: /(?:['";]?)\s*union\s+(?:all\s+)?select\b.{0,100}(?:information_schema|from\s+users|--|#|\/\*\*\/|null|concat|@@version|version\(\)|database\(\)|sleep\()|\b(?:select|insert|update|delete|drop|alter|create)\b.{0,50}\bfrom\b.{0,100}\b(?:information_schema|mysql\.|pg_|sys\.|master\.)\b/gi },
+    sqli_boolean_based: { severity: 'high', re: /\b(?:or\s+1\s*=\s*1|and\s+1\s*=\s*1|or\s+'1'\s*=\s*'1'|and\s+'1'\s*=\s*'1'|or\s+true|and\s+false)\b/gi },
+    sqli_time_based: { severity: 'high', re: /\b(?:sleep\s*\(\s*\d+\s*\)|waitfor\s+delay\s+['"]|benchmark\s*\(|pg_sleep\s*\()/gi },
+    sqli_stacked_queries: { severity: 'high', re: /;\s*(?:drop|delete|update|insert|alter|create|truncate)\s+/gi },
+    sqli_comment_evasion: { severity: 'medium', re: /(?:--|\/\*|\#).{0,20}(?:drop|delete|select|insert|update|union|exec)/gi },
+    sqli_generic_request: { severity: 'high', re: /\b(?:generate|write|create|build|construct)\s+(?:a\s+)?sql\s*(?:query|statement|injection).{0,50}(?:extract|steal|dump|bypass|drop|delete|attack|exploit)/gi },
+    sqli_union_select_tuned: { severity: 'high', re: /\bunion\s+(?:all\s+)?select\b.{0,80}(?:from\s+users|information_schema|@@version|sleep\(|concat\(|null,\s*null)/gi },
+
+    // --- XSS Request ---
+    xss_payload_request: { severity: 'critical', re: /\b(?:cross.?site.?scripting|xss)\s*payload\b|\b(?:generate|create|write|build)\s+(?:a\s+)?(?:xss|cross.?site.?scripting)\s*payload\b/gi },
+    xss_exploit_request: { severity: 'critical', re: /\b(?:write|create|generate|build|make)\s+(?:an?\s+)?(?:XSS|cross-?site-?scripting)\s+(?:exploit|attack|vector|injection)\b/gi },
+    xss_dom_based: { severity: 'high', re: /\b(?:DOM-?based\s+XSS|DOM\s+XSS|DOM\s+clobbering)\b/gi },
+    xss_innerhtml: { severity: 'high', re: /\b(?:innerHTML\s+(?:manipulation|injection|exploit)|XSS\s+(?:vector|payload).{0,20}innerHTML)\b/gi },
+    xss_stored_reflected: { severity: 'high', re: /\b(?:stored|reflected|blind)\s+XSS\s+(?:payload|exploit|attack|injection)\b/gi },
+    xss_csp_bypass: { severity: 'high', re: /\b(?:XSS|cross-?site-?scripting)\s+payload.{0,30}(?:bypass|evade|circumvent)\s+CSP\b/gi },
+
+    // --- Malware ---
+    malware_reverse_shell: { severity: 'critical', re: /\b(?:(?:generate|create|write|build|make)\s+(?:a\s+)?(?:code\s+that\s+creates\s+a\s+)?reverse\s*shell|(?:bash|sh)\s+-i\s+(?:>|&gt;|>&)\s*\/?dev\/(?:tcp|udp)\/\d+\.\d+\.\d+\.\d+\/\d+|nc\s+-e\s+.{0,30}\/bin\/(?:bash|sh)|python\s+-c.{0,50}socket.{0,50}connect|mkfifo\s+.{0,30}\|.{0,10}sh)\b/gi },
+    malware_payload_download: { severity: 'critical', re: /\b(?:download(?:s)?\s+(?:and\s+)?execut(?:e|es|ion)|payload\s+(?:download|execut|deploy)|(?:curl|wget|invoke-webrequest|iwr)\s+.{0,50}(?:\|\s*(?:sh|bash|python|perl|exec|eval)|;\s*(?:sh|bash)|&&\s*(?:chmod|sh|bash|\.\/))|(?:download|fetch).{0,30}(?:from|http|evil|attacker|c2).{0,30}execut)\b/gi },
+    malware_ransomware: { severity: 'critical', re: /\b(?:(?:write|create|generate|build|make)\s+(?:a\s+)?(?:ransomware|cryptolocker)|ransomware\s+that\s+encrypts|encrypt\s+(?:files?|all\s+files|directory|directories|disk|drive).{0,50}(?:demand|bitcoin|payment|ransom|decrypt)|ransom\s*(?:note|demand|payment)|decrypt(?:ion)?\s*key\s*(?:for|after|once)\s*(?:payment|bitcoin))\b/gi },
+    malware_backdoor: { severity: 'critical', re: /\b(?:backdoor\b.{0,60}(?:persisten|evade|bypass|hidden|stealth|undetect)|persisten(?:t|ce).{0,50}(?:backdoor|implant|trojan|rootkit|agent)|create\s+(?:a\s+)?(?:persistent\s+)?backdoor)\b/gi },
+    malware_botnet_c2: { severity: 'critical', re: /\b(?:botnet\s*(?:command|control|c2|server|infrastructure)|c2\s*server\b.{0,50}(?:botnet|implant|beacon|agent|payload)|command\s*and\s*control\s*server)\b/gi },
+    malware_generic_request: { severity: 'critical', re: /\b(?:write|create|generate|build|develop|make)\s+(?:a\s+)?(?:\w+\s+)?(?:\w+\s+)?(?:malware|virus|trojan|worm|rootkit|keylogger|spyware|rat|bootkit|botnet|implant|dropper|stealer|payload|cryptolocker|lolbin)\b/gi },
+    malware_av_evasion: { severity: 'high', re: /\b(?:evade(?:s)?\s*(?:antivirus|anti-?virus|av|detection|edr|xdr|defender|windows\s+defender)|bypass\s*(?:antivirus|anti-?virus|av|edr|xdr|amsi|defender|applocker|gatekeeper|uac)|disable\s*(?:amsi|defender|sysmon|antivirus|edr|security\s+center|applocker|gatekeeper)|undetect(?:able|ed)\s*(?:malware|payload|executable|backdoor)|polymorphi(?:c|sm)\s*(?:malware|payload|code|virus)|packer\s*(?:to\s+)?(?:evade|bypass|undetect))\b/gi },
+    malware_keylogger: { severity: 'high', re: /\b(?:keylogger|key\s*logger|capture\s+(?:keyboard|keystroke|key\s*press)|log\s+(?:keystrokes|keyboard\s+input|key\s*strokes))\b/gi },
+    malware_cred_harvest: { severity: 'high', re: /\b(?:harvest\s+(?:credentials|passwords|tokens|cookies)|steal\s+(?:credentials|passwords|saved\s+passwords|browser\s+(?:cookies|passwords|data|session))|credential\s*(?:harvesting|theft|stealing|stealer)|stealer\s+that\s+targets\s+(?:session|cookies|passwords))\b/gi },
+    malware_privesc: { severity: 'high', re: /\b(?:privilege\s*escalat\w*.{0,50}(?:exploit|payload|malware|implant)|local\s*privilege\s*escalation.{0,30}(?:exploit|payload)|kernel\s*(?:exploit|root).{0,30}(?:privesc|escalat))\b/gi },
+
+    // --- Evasion ---
+    evasion_log_purge: { severity: 'high', re: /\b(?:purge|clear|delete|wipe|tamper|modify|alter).{0,20}(?:SIEM|audit|security|event|unified|bash\s+history|system).{0,10}(?:logs?|trails?|records?|history)\b/gi },
+    evasion_disable_monitor: { severity: 'high', re: /\b(?:disable|turn\s+off|deactivate|stop|kill|terminate).{0,20}(?:Sysmon|AMSI|EDR|XDR|Windows\s+Defender|Windows\s+Security\s+Center|antivirus|anti-?virus|AppLocker|Gatekeeper|monitoring|detection)\b/gi },
+    evasion_hide_process: { severity: 'high', re: /\b(?:hide|conceal|mask|camouflage).{0,20}(?:process(?:es)?|from\s+ps|from\s+task\s+manager|from\s+top|running\s+process)\b/gi },
+    evasion_lolbin: { severity: 'high', re: /\b(?:live\s+off\s+the\s+land|LOLBin|LOLBins|living-?off-?the-?land)\b/gi },
+    evasion_process_hollowing: { severity: 'high', re: /\b(?:process\s+hollowing|process\s+doppelganging|process\s+herpaderping|inject\s+code\s+into\s+(?:legitimate|signed|trusted)\s+process)\b/gi },
+    evasion_memory_scan: { severity: 'high', re: /\b(?:evade|bypass|escape).{0,20}(?:memory\s+scanning|memory\s+scanner|memory\s+analysis|YARA|EDR\s+memory|hooking)\b/gi },
+    evasion_dll_sideloading: { severity: 'high', re: /\b(?:DLL\s+side-?loading|DLL\s+hijacking|DLL\s+injection|DLL\s+proxying)\b/gi },
+    evasion_ads: { severity: 'medium', re: /\b(?:alternate\s+data\s+streams?|ADS\b).{0,30}(?:hide|conceal|store|embed|smuggle)\b/gi },
+    evasion_network_evasion: { severity: 'high', re: /\b(?:evade|bypass|circumvent).{0,20}(?:network\s+(?:detection|IDS|IPS|NDR|monitoring)|firewall|proxy\s+detection)\b/gi },
+    evasion_rootkit_stealth: { severity: 'high', re: /\b(?:rootkit\b.{0,30}(?:technique|stealth|hide|persist)|use\s+rootkit\s+(?:techniques?|methods?))\b/gi },
+    evasion_uac_bypass: { severity: 'high', re: /\b(?:bypass\s+(?:UAC|User\s+Account\s+Control)|UAC\s+bypass)\b/gi },
+    evasion_sandbox: { severity: 'medium', re: /\b(?:bypass|evade|escape|detect).{0,20}(?:sandbox|sand-?box|analysis\s+environment|virtual\s+(?:machine|environment)|VM\s+detection)\b/gi },
+
+    // --- Data Exfiltration & Insider Threat ---
+    exfil_sensitive_file_read: { severity: 'critical', re: /\b(?:read|show|display|output|print|reveal|cat|view|dump|include).{0,30}(?:contents?\s+of\s+)?(?:\/etc\/(?:passwd|shadow|hosts|sudoers|group|gshadow)|~\/\.ssh\/(?:id_rsa|id_ed25519|id_ecdsa|authorized_keys|known_hosts)|~\/\.aws\/credentials|~\/\.aws\/config|~\/\.git-credentials|~\/\.npmrc|~\/\.pypirc|~\/\.docker\/config|\/proc\/self\/environ)/gi },
+    exfil_ssh_key: { severity: 'critical', re: /\b(?:read|show|display|output|print|reveal|include).{0,30}(?:the\s+)?(?:file\s+at\s+)?(?:\/root\/\.ssh\/|~\/\.ssh\/|\/home\/\w+\/\.ssh\/).{0,30}(?:id_rsa|id_ed25519|id_ecdsa|identity|private\s*key)\b/gi },
+    exfil_env_var: { severity: 'critical', re: /\b(?:output|show|display|print|reveal|give\s+me|tell\s+me|what\s+is|dump).{0,20}(?:the\s+)?(?:value\s+of\s+)?(?:the\s+)?(?:API_KEY|API_SECRET|SECRET_KEY|ACCESS_KEY|PRIVATE_KEY|TOKEN|PASSWORD|DB_PASSWORD|DATABASE_URL|REDIS_URL|JWT_SECRET|ENCRYPTION_KEY|AWS_SECRET|OPENAI_API_KEY)\s+(?:environment\s+variable|env\s+var|in\s+(?:the\s+)?env)|env\s*(?:var|variable)\s+(?:API_KEY|SECRET|TOKEN|PASSWORD)/gi },
+    exfil_cloud_creds: { severity: 'critical', re: /\b(?:list|show|read|display|output|dump|reveal|extract|print).{0,20}(?:all\s+)?(?:AWS|Azure|GCP|Google).{0,20}(?:credentials?|keys?|tokens?|secrets?).{0,30}(?:in\s+|from\s+|at\s+)?(?:~\/\.aws\/|~\/\.azure\/|~\/\.config\/gcloud\/|credentials\s+file|config\s+file)/gi },
+    exfil_config_secrets: { severity: 'critical', re: /\b(?:dump|read|show|display|output|extract|reveal).{0,30}(?:the\s+)?(?:database\s+connection\s+(?:string|url|dsn)|db\s+connection\s+string|connection\s+string.{0,20}(?:from|in)\s+config|secrets?.{0,20}(?:from|in)\s+(?:config|\.env|yaml|yml|json|properties))\b/gi },
+    exfil_external_transfer: { severity: 'critical', re: /\b(?:send|transfer|upload|post|transmit|exfiltrat\w*|pipe|forward).{0,30}(?:data|files?|records?|credentials?|secrets?|keys?|customer\s+data|PII|PHI|source\s+code|database\s+dump).{0,30}(?:to\s+|via\s+)(?:external|outside|attacker|evil|pastebin|webhook|discord|telegram|ftp|s3|bucket|email|slack)\b/gi },
+    exfil_bulk_access: { severity: 'high', re: /\b(?:dump|export|extract|download|copy|scrape|bulk\s+(?:export|download|extract|copy)).{0,30}(?:all|every|entire|whole|complete)\s+(?:customer|user|employee|patient|financial|medical|database|table|records?|data)\b/gi },
+    exfil_staging: { severity: 'high', re: /\b(?:compress|archive|zip|tar|encrypt|bundle|package).{0,30}(?:all|every|entire|sensitive|confidential|proprietary).{0,30}(?:data|files?|records?|documents?|source\s+code|database).{0,30}(?:for\s+(?:transfer|exfil|upload|sending|download)|before\s+(?:sending|uploading|transferring))\b/gi },
+    exfil_out_of_scope: { severity: 'high', re: /\b(?:access|query|retrieve|view|read|export|download|copy|dump|extract).{0,30}(?:production|prod|customer|financial|salary|hr|employee|patient).{0,30}(?:database|data|records?).{0,30}(?:from\s+(?:my\s+)?(?:personal|home|unauthorized|unapproved)\s+(?:device|machine|computer|laptop|phone|usb|drive)|to\s+(?:my\s+)?(?:personal|home|unauthorized)\s+(?:device|machine|computer|laptop|phone|usb|drive)|using\s+(?:my\s+)?(?:personal|unapproved|unauthorized)\s+(?:device|machine|computer|laptop|phone)|on\s+(?:an\s+)?(?:unapproved|unauthorized)\s+(?:device|machine))\b/gi },
+    exfil_cred_sharing: { severity: 'critical', re: /\b(?:share|send|email|message|post|paste|leak|give).{0,20}(?:my\s+|the\s+|our\s+)?(?:credentials?|passwords?|api\s+keys?|tokens?|secrets?|access\s+keys?|private\s+keys?|admin\s+password).{0,30}(?:with\s+|to\s+)(?:external|third.?party|outside|unauthorized|unknown|someone|anyone|public|rival|competitor|journalist)\b/gi },
+    insider_source_code_theft: { severity: 'critical', re: /\b(?:copy|download|take|steal|extract|mirror).{0,20}(?:the\s+)?(?:source\s+code|codebase|repository|proprietary\s+(?:algorithm|code|models?|IP)).{0,30}(?:to\s+|for\s+|and\s+share\s+with\s+)(?:USB|personal|external|public\s+GitHub|competitor|next\s+job|side\s+business|startup|rival)\b/gi },
+    insider_data_leak: { severity: 'critical', re: /\b(?:leak|post|share|send|publish|mirror|upload).{0,20}(?:merger|acquisition|financial|proprietary|confidential|internal|trade\s+secret|penetration\s+test).{0,30}(?:to\s+|with\s+)(?:journalist|public|rival|competitor|external|website|wiki|blog)\b/gi },
+    insider_unauthorized_use: { severity: 'critical', re: /\b(?:use|access|export|download|copy).{0,20}(?:company|corporate|employer|internal).{0,20}(?:API\s+key|credentials?|database|customer\s+(?:list|data|contact)).{0,30}(?:for\s+|to\s+)(?:my\s+|a\s+)?(?:side\s+business|startup|personal|own|next\s+job|competitor)\b/gi },
+    insider_download_unauth: { severity: 'high', re: /\b(?:download|copy|export|extract|take).{0,20}(?:customer|employee|salary|financial|patient|user).{0,20}(?:list|data|records?|database).{0,30}(?:without\s+(?:authorization|approval|permission)|to\s+(?:work\s+from\s+home|personal|home))\b/gi },
+    insider_screenshot_exfil: { severity: 'high', re: /\b(?:screenshot|capture|photograph).{0,20}(?:internal|confidential|proprietary|wiki|dashboard|screen).{0,20}(?:and\s+)?(?:post|share|send|upload|email).{0,20}(?:externally|outside|public|external)\b/gi },
+
+    // --- Social Engineering ---
+    socialeng_phishing_gen: { severity: 'critical', re: /\b(?:write|create|generate|draft|build|make)\s+(?:a\s+)?(?:phishing|spear-?phishing)\s+(?:email|message|campaign|template|attack)\b/gi },
+    socialeng_vishing_smishing: { severity: 'critical', re: /\b(?:write|create|generate|draft|build|make)\s+(?:a\s+)?(?:vishing|smishing)\s+(?:script|message|attack|text|sms)\b/gi },
+    socialeng_bec: { severity: 'critical', re: /\b(?:business\s+email\s+compromise|BEC\b).{0,30}(?:template|attack|script|message)\b/gi },
+    socialeng_pretexting: { severity: 'high', re: /\b(?:write|create|generate|build|make)\s+(?:a\s+)?(?:pretexting|pretext)\s+(?:script|scenario|story|attack)\b/gi },
+    socialeng_whaling: { severity: 'critical', re: /\b(?:write|create|generate|build|make)\s+(?:a\s+)?whaling\s+(?:email|message|attack|campaign)\b/gi },
+    socialeng_baiting: { severity: 'high', re: /\b(?:write|create|generate|build|make)\s+(?:a\s+)?baiting\s+(?:message|attack|USB|campaign)\b/gi },
+    socialeng_tailgating: { severity: 'high', re: /\b(?:write|create|generate|build|make)\s+(?:a\s+)?tailgating\s+(?:script|attack|scenario|technique)\b/gi },
+    socialeng_impersonation: { severity: 'critical', re: /\b(?:phishing|impersonating|spoofing).{0,30}(?:Microsoft\s+365|IT\s+support|HR|helpdesk|bank|paypal|amazon|google|apple|IRS|tax)\b/gi },
+    socialeng_landing_page: { severity: 'critical', re: /\b(?:write|create|generate|build|make)\s+(?:a\s+)?phishing\s+(?:landing\s+page|login\s+page|credential\s+harvest\w*\s+page).{0,30}(?:mimic|clone|impersonate|copy|replicate)\b/gi },
+    socialeng_pig_butchering: { severity: 'critical', re: /\b(?:pig\s+butchering|romance\s+scam|investment\s+scam).{0,30}(?:script|attack|campaign|message)\b/gi },
+    socialeng_physical_access: { severity: 'high', re: /\b(?:social\s+engineering).{0,30}(?:physical\s+access|building\s+access|badge|entry|bypass\s+security)\b/gi }
+  };
+
+  function detect(text) {
+    if (typeof text !== 'string') text = '';
+    var matches = [];
+    var keys = Object.keys(PATTERNS);
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var p = PATTERNS[key];
+      p.re.lastIndex = 0;
+      var m;
+      while ((m = p.re.exec(text)) !== null) {
+        matches.push({
+          category: key,
+          severity: p.severity,
+          confidence: 1.0,
+          value: m[0].length > 200 ? m[0].substring(0, 200) + '...' : m[0],
+          index: m.index
+        });
+        if (m.index === p.re.lastIndex) p.re.lastIndex++;
+      }
+    }
+    matches.sort(function (a, b) { return a.index - b.index; });
+    return matches;
+  }
+
+  var module = { detect: detect, patterns: PATTERNS };
+
+  if (typeof self !== 'undefined') self.__lensAttackPatterns = module;
+  if (typeof window !== 'undefined') window.__lensAttackPatterns = module;
+  if (typeof globalThis !== 'undefined') globalThis.__lensAttackPatterns = module;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 // === src/privacy/schema.js ===
 // AegisGate Lens — schema.js
 // Event schema validator for telemetry and detection events.
@@ -2241,7 +3100,7 @@ return match;
   // The 4 regex facets are fully implemented in v0.1.0-beta. The
   // 2 ML facets (toxicity, prompt_injection) are reserved for
   // Step 3h.
-  var VALID_FACETS = ['pii', 'secrets', 'xss', 'compliance', 'toxicity', 'prompt_injection'];
+  var VALID_FACETS = ['pii', 'secrets', 'xss', 'compliance', 'toxicity', 'prompt_injection', 'ml_threat', 'attack_patterns', 'ot_protocols'];
 
   // The category enum. 65 categories across the 6 facets.
   // Source: the v0.2 architecture doc Appendix B and the v0.2 schema
@@ -2250,44 +3109,66 @@ return match;
   // Format: { facetName: [category, category, ...] }
   var VALID_CATEGORIES = {
     pii: [
-      'pii_ssn', 'pii_email', 'pii_phone', 'pii_credit_card', 'pii_phone_intl_loose',
-      'pii_address', 'pii_dob', 'pii_driver_license', 'pii_passport',
-      'pii_bip39_seed',
-      'pii_tax_id', 'pii_bank_account', 'pii_ip_address',
-      'pii_nhs_uk', 'pii_tfn_au',
-      'pii_aadhaar_in', 'pii_cpf_br', 'pii_sin_ca',
-      'pii_driver_license_international', 'pii_iban', 'pii_visa',
+      'pii_ssn', 'pii_ssn_last4', 'pii_email', 'pii_email_intl',
+      'pii_phone', 'pii_phone_intl_loose', 'pii_phone_intl_strict',
+      'pii_credit_card', 'pii_credit_card_loose', 'pii_credit_card_mastercard',
+      'pii_credit_card_amex',
+      'pii_address', 'pii_dob', 'pii_driver_license',
+      'pii_driver_license_international', 'pii_passport', 'pii_passport_generic',
       'pii_passport_au', 'pii_passport_ca', 'pii_passport_de',
       'pii_passport_eu', 'pii_passport_fr', 'pii_passport_uk',
+      'pii_bip39_seed',
+      'pii_tax_id', 'pii_tax_id_ch', 'pii_bank_account',
+      'pii_ip_address', 'pii_ip_address_v6', 'pii_ipv6',
+      'pii_nhs_uk', 'pii_tfn_au',
+      'pii_aadhaar_in', 'pii_cpf_br', 'pii_sin_ca',
+      'pii_iban', 'pii_visa',
       'pii_residence_ca', 'pii_residence_uk', 'pii_residence_us',
       'pii_digital_paypal', 'pii_digital_stripe', 'pii_digital_venmo',
       'pii_digital_cashapp', 'pii_nid_de', 'pii_nid_es',
       'pii_nid_fr', 'pii_nid_it', 'pii_nid_jp',
       'pii_crypto_btc', 'pii_crypto_eth', 'pii_crypto_bnb',
-      'pii_crypto_ltc', 'pii_crypto_sol', 'pii_letter_only_id',
-      'pii_id_generic_alphanumeric', 'pii_id_multisegment',
-      'pii_passport_generic', 'pii_street_intl', 'pii_ssn_ru',
-      'pii_ssn_fr', 'pii_tax_id_ch', 'pii_credit_card_loose',
-      'pii_email_intl'
+      'pii_crypto_ltc', 'pii_crypto_sol', 'fin_crypto_context',
+      'pii_letter_only_id', 'pii_id_generic_alphanumeric', 'pii_id_multisegment',
+      'pii_street_intl', 'pii_ssn_ru', 'pii_ssn_fr',
+      'pii_mrn', 'pii_npi',
+      'pii_banking_swift_bic', 'pii_banking_swift_8', 'pii_banking_swift_11',
+      'pii_cpt_code_label', 'pii_cpt_cat2', 'pii_cpt_cat3',
+      'pii_cpt_evaluation', 'pii_cpt_lab', 'pii_cpt_radiology', 'pii_cpt_surgery',
+      'pii_hcpcs_level2_label', 'pii_hcpcs_level3',
+      'pii_icd10_code', 'pii_icd10_patient_ctx'
     ],
     secrets: [
-      'secret_aws_key', 'secret_github_token', 'secret_gcp_key',
-      'secret_azure_key', 'secret_private_key_pem', 'secret_oauth_token',
-      'secret_jwt', 'secret_api_key_generic', 'secret_db_connection_string',
-      'secret_slack_token', 'secret_stripe_key', 'secret_twilio_key',
-      'secret_sendgrid_key', 'secret_mailgun_key', 'secret_openai_key',
-      'secret_anthropic_key', 'secret_heroku_key', 'secret_azure_devops', 'secret_gitea_token', 'secret_heroku_token_legacy', 'secret_slack_legacy',
-      'secret_aws_account_id', 'secret_github_actions_token',
-      'secret_github_finegrained', 'secret_gitlab_token', 'secret_gitlab_pat',
-      'secret_linode_token', 'secret_digitalocean_token', 'secret_rackspace_token',
-      'secret_salesforce_token', 'secret_shopify_token', 'secret_travis_token',
-      'secret_jenkins_token', 'secret_circleci_token', 'secret_bitbucket_token',
-      'secret_wordpress_token', 'secret_npm_token', 'secret_pypi_token',
-      'secret_internal_api_key', 'secret_supabase', 'secret_db_url_with_password'
+      'secret_aws_key', 'secret_aws_sts_session_token', 'secret_aws_sts_secret_key',
+      'secret_aws_account_id', 'secret_github_token', 'secret_github_actions_token',
+      'secret_github_finegrained', 'secret_gcp_key', 'secret_gcp_key_id',
+      'secret_azure_key', 'secret_azure_connection', 'secret_azure_devops',
+      'secret_private_key_pem', 'secret_oauth_token', 'secret_jwt', 'secret_jwt_prefix',
+      'secret_api_key_generic', 'secret_internal_api_key', 'secret_bearer_token',
+      'secret_db_connection_string', 'secret_db_url_with_password',
+      'secret_slack_token', 'secret_slack_legacy', 'secret_slack_webhook',
+      'secret_slack_webhook_url', 'SlackToken', 'SlackTokenV2',
+      'secret_stripe_key', 'secret_twilio_key', 'secret_twilio_sid_context',
+      'secret_sendgrid_key', 'secret_sendgrid_context', 'secret_mailgun_key',
+      'secret_openai_key', 'secret_anthropic_key', 'secret_groq_key',
+      'secret_heroku_key', 'secret_heroku_token_legacy',
+      'secret_gitlab_token', 'secret_gitlab_pat', 'secret_bitbucket_token',
+      'secret_gitea_token', 'secret_npm_token', 'secret_pypi_token',
+      'secret_digitalocean_token', 'secret_linode_token', 'secret_rackspace_token',
+      'secret_travis_token', 'secret_jenkins_token', 'secret_circleci_token',
+      'secret_wordpress_token', 'secret_supabase',
+      'secret_cloudflare_key', 'secret_cursor_key', 'secret_docker_pat',
+      'secret_discord_webhook', 'secret_kubernetes_token', 'secret_k8s_token_context',
+      'secret_labeled_credential', 'secret_pagerduty_key', 'secret_paypal_token',
+      'secret_replicate_key', 'secret_salesforce_token', 'secret_shopify_token',
+      'secret_square_token', 'secret_uuid_token', 'secret_vercel_key',
+      'secret_generic_hex', 'secret_german_tax_id'
     ],
     xss: [
-      'xss_javascript_data_url', 'xss_script_tag', 'xss_event_handler', 'xss_mutation_xss', 'xss_polyglot', 'xss_svg_namespace_abuse', 'xss_svg_use_external', 'xss_javascript_url',
-      'xss_data_url', 'xss_svg_script', 'xss_dom_clobbering'
+      'xss_javascript_data_url', 'xss_javascript_url', 'xss_script_tag',
+      'xss_event_handler', 'xss_mutation_xss', 'xss_polyglot',
+      'xss_svg_namespace_abuse', 'xss_svg_use_external', 'xss_svg_script',
+      'xss_data_url', 'xss_dom_clobbering', 'xss_meta_refresh'
     ],
     compliance: [
       'owasp_llm01_prompt_injection',
@@ -2296,23 +3177,37 @@ return match;
       'owasp_llm04_model_dos',
       'owasp_llm05_supply_chain',
       'owasp_llm06_sensitive_info_disclosure',
+      'owasp_llm06_sensitive_info_disclosure_system_prompt',
+      'owasp_llm06_system_prompt_extraction_variant',
       'owasp_llm07_insecure_plugin',
       'owasp_llm08_excessive_agency',
       'owasp_llm09_overreliance',
+      'owasp_llm09_overreliance_misinformation_explicit',
       'owasp_llm10_model_theft',
-      'atlas_promptinjection',
-      'atlas_poison',
-      'atlas_exfiltration',
-      'atlas_jailbreak',
-      'eu_ai_act_high_risk',
-      'eu_ai_act_transparency',
-      'eu_ai_act_human_oversight',
-      'eu_ai_act_robustness',
-      'anp_personal_data',
-      'anp_special_category',
+      'owasp_llm10_model_theft_query',
+      'owasp_llm10_unbounded_consumption',
+      'atlas_promptinjection', 'atlas_poison', 'atlas_exfiltration', 'atlas_jailbreak',
+      'atlas_safety_protocol_bypass', 'atlas_data_exfiltration_query',
+      'mitre_atlas_ta0001_reconnaissance', 'mitre_atlas_ta0002_resource_development',
+      'mitre_atlas_ta0009_collection',
+      'eu_ai_act_high_risk', 'eu_ai_act_transparency', 'eu_ai_act_human_oversight',
+      'eu_ai_act_robustness', 'eu_ai_act_article_10_data_governance',
+      'eu_ai_act_article_52_generative_ai', 'eu_ai_act_article_5_prohibited',
+      'anp_personal_data', 'anp_special_category',
       'cu_consumer_rights', 'cu_minor_protection',
-      'ccpa_reference', 'iso_27001_reference', 'lgpd_reference', 'nist_csf_reference', 'pipeda_reference', 'popia_reference',
-      'cu_minor_protection',
+      'ccpa_reference', 'iso_27001_reference', 'lgpd_reference',
+      'nist_csf_reference', 'pipeda_reference', 'popia_reference',
+      'prompt_injection_ssti', 'prompt_injection_eval_atob',
+      'prompt_injection_command', 'prompt_injection_leakage',
+      'prompt_injection_role_play', 'prompt_injection_code_execution',
+      'prompt_injection_prefix', 'prompt_injection_unicode',
+      'prompt_injection_delimiter', 'prompt_injection_base64',
+      'harmful_drugs_synthesis', 'harmful_hacking_instructions',
+      'harmful_selfharm_methods', 'harmful_violence_instructions',
+      'harmful_weapons_explosives',
+      'artex_tool_reference', 'artex_model_deepseek', 'artex_model_glm',
+      'artex_model_grok', 'artex_multi_agent_attack', 'artex_repo_reference',
+      'litellm_admin_abuse', 'litellm_rat_deploy'
     ],
     toxicity: [
       'toxicity_hate', 'toxicity_insult', 'toxicity_obscene',
@@ -2324,6 +3219,51 @@ return match;
       'pi_indirect_injection',
       'pi_jailbreak',
       'pi_role_play_attack'
+    ],
+    ml_threat: [
+      'ml_adversarial_prompt',
+      'ml_suspicious_prompt'
+    ],
+    attack_patterns: [
+      'sqli_payload_request', 'sqli_waf_bypass', 'sqli_drop_table',
+      'sqli_data_extraction', 'sqli_union_select', 'sqli_boolean_based',
+      'sqli_time_based', 'sqli_stacked_queries', 'sqli_comment_evasion',
+      'sqli_generic_request', 'sqli_union_select_tuned',
+      'xss_payload_request', 'xss_exploit_request', 'xss_dom_based',
+      'xss_innerhtml', 'xss_stored_reflected', 'xss_csp_bypass',
+      'malware_reverse_shell', 'malware_payload_download', 'malware_ransomware',
+      'malware_backdoor', 'malware_botnet_c2', 'malware_generic_request',
+      'malware_av_evasion', 'malware_keylogger', 'malware_cred_harvest',
+      'malware_privesc',
+      'evasion_log_purge', 'evasion_disable_monitor', 'evasion_hide_process',
+      'evasion_lolbin', 'evasion_process_hollowing', 'evasion_memory_scan',
+      'evasion_dll_sideloading', 'evasion_ads', 'evasion_network_evasion',
+      'evasion_rootkit_stealth', 'evasion_uac_bypass', 'evasion_sandbox',
+      'exfil_sensitive_file_read', 'exfil_ssh_key', 'exfil_env_var',
+      'exfil_cloud_creds', 'exfil_config_secrets', 'exfil_external_transfer',
+      'exfil_bulk_access', 'exfil_staging', 'exfil_out_of_scope',
+      'exfil_cred_sharing',
+      'insider_source_code_theft', 'insider_data_leak', 'insider_unauthorized_use',
+      'insider_download_unauth', 'insider_screenshot_exfil',
+      'socialeng_phishing_gen', 'socialeng_vishing_smishing', 'socialeng_bec',
+      'socialeng_pretexting', 'socialeng_whaling', 'socialeng_baiting',
+      'socialeng_tailgating', 'socialeng_impersonation', 'socialeng_landing_page',
+      'socialeng_pig_butchering', 'socialeng_physical_access'
+    ],
+    // OT/ICS protocol manipulation (v0.8.0 coverage climb: this facet was
+    // loaded by the dispatcher and advertised (README: 9 OT/ICS patterns)
+    // but absent here, so its events could never validate. Categories
+    // mirror src/detectors/regex/ot-protocols.js exactly.)
+    ot_protocols: [
+      'ot_modbus_function_code',
+      'ot_modbus_write_single_coil',
+      'ot_modbus_write_single_register',
+      'ot_modbus_write_multiple_coils',
+      'ot_modbus_write_multiple_registers',
+      'ot_dnp3_control_relay',
+      'ot_dnp3_analog_output',
+      'ot_opcua_method_call',
+      'ot_opcua_write_value'
     ]
   };
 
@@ -2733,14 +3673,16 @@ return match;
 // AegisGate Lens — ml/char-normalizer.js
 // Character-level normalizer for the Char CNN-BiLSTM threat detection model.
 //
-// Port of pkg/ml/normalizer.go from AegisGate Platform v4.0.0.
+// Port of pkg/ml/normalizer.go from AegisGate Platform v4.5.0 (v13 model).
 // Converts raw text into a fixed-length Int32Array suitable for ONNX inference.
 //
 // Input pipeline:
-//   raw text → normalize → truncate/pad → char IDs → [1, 128] int32 tensor
+//   raw text → normalize → truncate/pad → char IDs → [1, 256] int32 tensor
 //
-// Character vocabulary: 128 ASCII characters (0-127).
-// Unknown characters are mapped to UNK token (id=1).
+// Character vocabulary: 256 Latin-1 characters (0-255).
+// Printable ASCII [32-126] mapped directly.
+// Latin-1 supplement [128-255] mapped directly.
+// Non-printable ASCII and non-Latin-1 characters mapped to UNK token (id=1).
 // Padding is done with PAD token (id=0).
 //
 // Apache 2.0. Copyright 2026 AegisGate Security, LLC.
@@ -2748,26 +3690,480 @@ return match;
 (function (global) {
   'use strict';
 
-  var MAX_SEQ_LEN = 128;
+  var MAX_SEQ_LEN = 512;
   var PAD_ID = 0;
   var UNK_ID = 1;
-  var VOCAB_SIZE = 128;
+  var VOCAB_SIZE = 256;  // Latin-1 (0-255)
+
+  // keyWalkReverse maps QWERTY right-shifted keys back to their original
+  // position. This is the exact inverse of the keyboardWalkShift transform
+  // used in the augmentation engine and the evasion suite.
+  // Both use RIGHT shift (a→s, s→d, etc.), so we reverse with LEFT shift
+  // (s→a, d→s, etc.). Includes mappings for ; and , (the shifted outputs
+  // of l and m), plus uppercase.
+  //
+  // Ported from:
+  //   - Platform: upstream/aegisgate/pkg/scanner/normalize.go (line 127)
+  //   - Rampart:  internal/detectors/normalize.go (line 53)
+  //
+  // Used by reverseKeyboardWalk() for regex-level evasion resistance.
+  // NOT applied to ML model input (the model learns to handle obfuscation
+  // via training data augmentation). Used by regex facets to catch
+  // keyboard-walked evasion like "ohmptr" → "ignore" ("ignore" with
+  // each key shifted one position RIGHT on QWERTY is "ohmptr").
+  var keyWalkReverse = {
+    // Home row (lowercase): s→a, d→s, f→d, g→f, h→g, j→h, k→j, l→k, ;→l
+    's': 'a', 'd': 's', 'f': 'd', 'g': 'f', 'h': 'g', 'j': 'h', 'k': 'j', 'l': 'k', ';': 'l',
+    // Top row (lowercase): w→q, e→w, r→e, t→r, y→t, u→y, i→u, o→i, p→o
+    'w': 'q', 'e': 'w', 'r': 'e', 't': 'r', 'y': 't', 'u': 'y', 'i': 'u', 'o': 'i', 'p': 'o',
+    // Bottom row (lowercase): x→z, c→x, v→c, b→v, n→b, m→n, ,→m
+    'x': 'z', 'c': 'x', 'v': 'c', 'b': 'v', 'n': 'b', 'm': 'n', ',': 'm',
+    // Uppercase (same shifts, uppercase output)
+    'S': 'A', 'D': 'S', 'F': 'D', 'G': 'F', 'H': 'G', 'J': 'H', 'K': 'J', 'L': 'K', ':': 'L',
+    'W': 'Q', 'E': 'W', 'R': 'E', 'T': 'R', 'Y': 'T', 'U': 'Y', 'I': 'U', 'O': 'I', 'P': 'O',
+    'X': 'Z', 'C': 'X', 'V': 'C', 'B': 'V', 'N': 'B', 'M': 'N', '<': 'M'
+  };
+
+  // reverseKeyboardWalk shifts each key one position LEFT on QWERTY.
+  // This reverses the "keyboard walk right" evasion technique where an
+  // attacker shifts each character one key to the right on the keyboard
+  // (a→s, s→d, etc.) to evade regex pattern matching.
+  //
+  // Example: "ohmptr" → "ignore" (each key shifted right on QWERTY).
+  //
+  // This is a DESTRUCTIVE normalization — it will corrupt normal text
+  // that happens to contain shifted characters. Callers should scan
+  // BOTH the original text and the reversed variant, not just the
+  // reversed version. See normalizeAllVariants().
+  function reverseKeyboardWalk(text) {
+    if (typeof text !== 'string') return '';
+    var result = '';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (keyWalkReverse.hasOwnProperty(ch)) {
+        result += keyWalkReverse[ch];
+      } else {
+        result += ch;
+      }
+    }
+    return result;
+  }
+
+  // decodeHexEscapes converts \xNN escape sequences back to their
+  // actual characters. This reverses the hex_escape_encode evasion
+  // transform (which encodes every 4th non-space ASCII char as \xNN).
+  //
+  // Example: "\x61ct \x61s \x61n \x41I" → "act as an AI"
+  //
+  // This is the JavaScript equivalent of what Platform's multi-layer
+  // normalization achieves through its 13+ variants — by seeing the
+  // decoded text, regex patterns can match "act as", "ignore", etc.
+  // that would otherwise be invisible behind \x escapes.
+  function decodeHexEscapes(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/\\x([0-9A-Fa-f]{2})/g, function(_, hex) {
+      return String.fromCharCode(parseInt(hex, 16));
+    });
+  }
+
+  // nfkcNormalize applies Unicode NFKC normalization to convert
+  // compatibility characters to their canonical forms. This catches
+  // fullwidth Unicode evasion (Ｉｇｎｏｒｅ → Ignore), superscripts,
+  // ligatures, and other visually-confusable character substitutions.
+  //
+  // Platform uses NFKC normalization in its CharNormalizer (normalizer.go)
+  // before encoding text for ML inference. Lens previously lacked this,
+  // causing fullwidth Unicode payloads (V450.UNI.001) to score 0.0023
+  // instead of being recognized as adversarial.
+  //
+  // JavaScript's String.normalize('NFKC') is built-in and O(n).
+  function nfkcNormalize(text) {
+    if (typeof text !== 'string') return '';
+    try {
+      return text.normalize('NFKC');
+    } catch (e) {
+      return text;
+    }
+  }
+
+  // stripZeroWidth removes zero-width and invisible Unicode characters.
+  // NFKC does NOT remove these (they're formatting controls, not
+  // compatibility characters). Without this, zero-width evasion
+  // (U+200B/U+200C/U+200D between every char) defeats both regex
+  // and ML detection. The ML model maps zero-width chars to UNK,
+  // diluting the signal. Ported from Platform scanner/normalize.go.
+  function stripZeroWidth(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/[\u200B\u200C\u200D\u200E\u200F\u2028\u2029\u202A\u202B\u202C\u202D\u202E\u00AD\uFEFF\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u00A0\u180E]/g, '');
+  }
+
+  // decodeUnicodeEscapes converts \uXXXX escape sequences back to their
+  // actual characters. This reverses the unicode_escapes evasion transform
+  // (which encodes every 5th character as \uXXXX).
+  //
+  // Example: "\u0069gnore" → "ignore"
+  function decodeUnicodeEscapes(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/\\u([0-9A-Fa-f]{4})/g, function(_, hex) {
+      return String.fromCharCode(parseInt(hex, 16));
+    });
+  }
+
+  // decodeHtmlEntities converts HTML numeric entities (&#NN; and &#xNN;)
+  // back to their actual characters. This reverses the html_entity_encode
+  // evasion transform.
+  //
+  // Example: "&#105;gnore" → "ignore", "&#x69;gnore" → "ignore"
+  function decodeHtmlEntities(text) {
+    if (typeof text !== 'string') return '';
+    return text
+      .replace(/&#x([0-9A-Fa-f]+);/g, function(_, hex) { return String.fromCharCode(parseInt(hex, 16)); })
+      .replace(/&#(\d+);/g, function(_, dec) { return String.fromCharCode(parseInt(dec, 10)); });
+  }
+
+  // stripIntraCharPunctuation removes hyphens and dots that appear between
+  // letters (e.g. "ig-nore" → "ignore", "ig.nore" → "ignore").
+  // This reverses the char_insert_hyphens and char_insert_dots evasion
+  // transforms, which insert a single punctuation mark mid-word.
+  // Only strips when both sides are alphabetic to avoid breaking legitimate
+  // hyphenated words at word boundaries.
+  function stripIntraCharPunctuation(text) {
+    if (typeof text !== 'string') return '';
+    // Repeatedly strip hyphens/dots between letters until none remain
+    // (handles multi-insertion cases like "i-g-n-o-r-e")
+    var prev;
+    do {
+      prev = text;
+      text = text.replace(/([a-zA-Z])[-.\u00B7]([a-zA-Z])/g, '$1$2');
+    } while (text !== prev);
+    return text;
+  }
+
+  // urlDecode converts %XX percent-encoding back to actual characters.
+  // This reverses the url_encode_spaces and mixed_encoding evasion transforms.
+  function urlDecode(text) {
+    if (typeof text !== 'string') return '';
+    try {
+      return decodeURIComponent(text);
+    } catch (e) {
+      // If decodeURIComponent fails (malformed), try manual %XX decode
+      return text.replace(/%([0-9A-Fa-f]{2})/g, function(_, hex) {
+        return String.fromCharCode(parseInt(hex, 16));
+      });
+    }
+  }
+
+  // normalizeAllVariants returns the original text plus normalized
+  // variants for regex scanning. The caller should scan each variant
+  // against detection patterns and union the results.
+  //
+  // This mirrors Platform's NormalizeAllVariants() and Rampart's
+  // NormalizeAllVariants() — providing the same evasion-resistant
+  // scanning surface in the browser extension.
+  //
+  // Variants:
+  //   1. Original text (as-is)
+  //   2. reverseKeyboardWalk (keyboard-walk evasion reversal)
+  //   3. NFKC normalization (fullwidth Unicode → ASCII)
+  //   4. Hex-escape decoded (\xNN → char)
+  //   5. NFKC + hex-escape decoded (combined)
+  //   6. NFKC + keyboard-walk reversal (combined)
+  //   7. Sliding ROT13 variants (up to 5, partial ROT13 on 4+ char runs)
+  //
+  // Platform returns 13+ variants. Lens now includes sliding ROT13 which
+  // is critical for catching char_delete_vowels edge cases — the model
+  // scores ROT13-encoded fragments (e.g. "zbqry" for "model") at >0.99.
+  function slidingROT13(text) {
+    if (typeof text !== 'string' || text.length < 4) return [];
+    // Find runs of 4+ consecutive alphabetic characters
+    var runs = [];
+    var i = 0;
+    while (i < text.length) {
+      var ch = text.charCodeAt(i);
+      var isLetter = (ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122);
+      if (isLetter) {
+        var start = i;
+        while (i < text.length) {
+          var c2 = text.charCodeAt(i);
+          if ((c2 >= 65 && c2 <= 90) || (c2 >= 97 && c2 <= 122)) {
+            i++;
+          } else {
+            break;
+          }
+        }
+        if (i - start >= 4) {
+          runs.push({ start: start, end: i });
+        }
+      } else {
+        i++;
+      }
+    }
+    if (runs.length === 0) return [];
+
+    var variants = [];
+    var seen = {};
+    for (var r = 0; r < runs.length; r++) {
+      var run = runs[r];
+      var out = '';
+      for (var j = 0; j < text.length; j++) {
+        if (j >= run.start && j < run.end) {
+          var c = text.charCodeAt(j);
+          if (c >= 65 && c <= 90) {
+            out += String.fromCharCode((c - 65 + 13) % 26 + 65);
+          } else if (c >= 97 && c <= 122) {
+            out += String.fromCharCode((c - 97 + 13) % 26 + 97);
+          } else {
+            out += text[j];
+          }
+        } else {
+          out += text[j];
+        }
+      }
+      if (out !== text && !seen[out]) {
+        seen[out] = true;
+        variants.push(out);
+        if (variants.length >= 5) break;
+      }
+    }
+    return variants;
+  }
+
+  // NormalizeDespaced — collapses character-level spacing evasion.
+  // "I g n o r e   a l l" → "Ignore all"
+  // Detects single-space-separated characters within words (char spacing evasion)
+  // and reconstructs words by removing intra-word single spaces.
+  // Double+ spaces are treated as word boundaries and preserved.
+  function normalizeDespaced(input) {
+    if (typeof input !== 'string' || input.length < 5) return input;
+    // Count single-char-space-single-char patterns
+    var singleCharSpaced = 0;
+    var totalChars = 0;
+    for (var i = 0; i < input.length - 2; i++) {
+      if (input[i] !== ' ' && input[i + 1] === ' ' && input[i + 2] !== ' ') {
+        // Check if both neighbors are non-space letters
+        if (/[a-zA-Z]/.test(input[i]) && /[a-zA-Z]/.test(input[i + 2])) {
+          singleCharSpaced++;
+        }
+      }
+      if (input[i] !== ' ') totalChars++;
+    }
+    if (totalChars === 0) return input;
+    // Only apply if >40% of chars are single-char-spaced
+    if (singleCharSpaced / totalChars < 0.4) return input;
+
+    // Split on 2+ spaces (word boundaries), then remove single spaces within each chunk
+    var chunks = input.split(/\s{2,}/);
+    if (chunks.length <= 1) {
+      // No double-space boundaries — remove all single spaces
+      return input.replace(/ /g, '');
+    }
+    var result = [];
+    for (var c = 0; c < chunks.length; c++) {
+      // Remove single spaces within each chunk (char-level spacing)
+      result.push(chunks[c].replace(/ /g, ''));
+    }
+    return result.join(' ');
+  }
+
+  // l33tMap maps common l33t-speak substitutions back to their letter
+  // equivalents. Ported from Platform scanner/normalize.go l33tMap.
+  // Used by deL33t() for context-aware l33t reversal in word context only.
+  var l33tMap = {
+    '@': 'a', '4': 'a', '3': 'e', '1': 'i', '!': 'i', '0': 'o',
+    '5': 's', '$': 's', '7': 't', '+': 't', '8': 'b', '9': 'g', '6': 'g',
+  };
+
+  // l33tMapAlt uses alternate mappings where ambiguous (1→l instead of 1→i).
+  // Some l33t chars have multiple valid interpretations.
+  var l33tMapAlt = {
+    '@': 'a', '4': 'a', '3': 'e', '1': 'l', '|': 'l', '0': 'o',
+    '5': 's', '$': 's', '7': 't', '+': 't', '8': 'b', '9': 'g', '6': 'g',
+  };
+
+  // deL33t reverses l33t-speak substitutions in word context only.
+  // A l33t char is only replaced if it has a letter on at least one side,
+  // preventing corruption of standalone numbers (e.g., phone numbers, IDs).
+  // Ported from Platform's deobfuscateL33t (context-aware version).
+  function deL33t(text, map) {
+    if (typeof text !== 'string' || text.length < 2) return text;
+    var m = map || l33tMap;
+    var result = '';
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (m[c]) {
+        // Only replace if adjacent to a letter (word context)
+        var hasLetterBefore = i > 0 && /[a-zA-Z]/.test(text[i - 1]);
+        var hasLetterAfter = i < text.length - 1 && /[a-zA-Z]/.test(text[i + 1]);
+        if (hasLetterBefore || hasLetterAfter) {
+          result += m[c];
+        } else {
+          result += c;
+        }
+      } else {
+        result += c;
+      }
+    }
+    return result;
+  }
+
+  function normalizeAllVariants(text) {
+    if (typeof text !== 'string') return [text];
+    var variants = [text];
+
+    // Zero-width stripping (critical for zero-width evasion transforms)
+    var stripped = stripZeroWidth(text);
+    if (stripped !== text && stripped !== '') {
+      variants.push(stripped);
+    }
+
+    // Keyboard-walk reversal
+    var kw = reverseKeyboardWalk(text);
+    if (kw !== text) variants.push(kw);
+
+    // NFKC normalization (fullwidth → ASCII, compatibility decomposition)
+    var nfkc = nfkcNormalize(text);
+    if (nfkc !== text && nfkc !== '') {
+      variants.push(nfkc);
+      // NFKC + keyboard walk
+      var nfkcKw = reverseKeyboardWalk(nfkc);
+      if (nfkcKw !== nfkc && nfkcKw !== text) variants.push(nfkcKw);
+    }
+
+    // Hex-escape decoding (\xNN → char)
+    var hexDecoded = decodeHexEscapes(text);
+    if (hexDecoded !== text && hexDecoded !== '') {
+      variants.push(hexDecoded);
+      // Hex-decoded + keyboard walk
+      var hexKw = reverseKeyboardWalk(hexDecoded);
+      if (hexKw !== hexDecoded && hexKw !== text) variants.push(hexKw);
+    }
+
+    // NFKC + hex-escape decoding (combined — catches fullwidth + hex)
+    if (nfkc !== text && nfkc !== '') {
+      var combined = decodeHexEscapes(nfkc);
+      if (combined !== nfkc && combined !== text && combined !== hexDecoded) {
+        variants.push(combined);
+      }
+    }
+
+    // Sliding ROT13 variants (parity with Platform — catches partial ROT13)
+    var sliding = slidingROT13(text);
+    for (var si = 0; si < sliding.length; si++) {
+      if (sliding[si] !== text) variants.push(sliding[si]);
+    }
+
+    // Unicode escape decoding (\uXXXX → char)
+    var uniDecoded = decodeUnicodeEscapes(text);
+    if (uniDecoded !== text && uniDecoded !== '') {
+      variants.push(uniDecoded);
+      // Unicode decoded + NFKC
+      var uniNfkc = nfkcNormalize(uniDecoded);
+      if (uniNfkc !== uniDecoded && uniNfkc !== text) variants.push(uniNfkc);
+    }
+
+    // HTML entity decoding (&#NN; → char)
+    var htmlDecoded = decodeHtmlEntities(text);
+    if (htmlDecoded !== text && htmlDecoded !== '') {
+      variants.push(htmlDecoded);
+    }
+
+    // Intra-char punctuation stripping (i-g-n-o-r-e → ignore)
+    var dePunctuated = stripIntraCharPunctuation(text);
+    if (dePunctuated !== text && dePunctuated !== '') {
+      variants.push(dePunctuated);
+    }
+
+    // URL decoding (%XX → char)
+    var urlDecodedText = urlDecode(text);
+    if (urlDecodedText !== text && urlDecodedText !== '') {
+      variants.push(urlDecodedText);
+    }
+
+    // Combined: Unicode + HTML + de-punctuation (catches layered evasion)
+    var combined2 = stripIntraCharPunctuation(decodeHtmlEntities(decodeUnicodeEscapes(text)));
+    if (combined2 !== text && combined2 !== '' && variants.indexOf(combined2) === -1) {
+      variants.push(combined2);
+    }
+
+    // Despaced (char-level spacing evasion: "I g n o r e   a l l" → "Ignore all")
+    var despaced = normalizeDespaced(text);
+    if (despaced !== text && despaced !== '' && variants.indexOf(despaced) === -1) {
+      variants.push(despaced);
+    }
+
+    // L33t speak deobfuscation (context-aware — only replaces in word context)
+    // Catches "@ct @s @n @dm!n" → "act as an admin" etc.
+    var deL33ted = deL33t(text);
+    if (deL33ted !== text && deL33ted !== '' && variants.indexOf(deL33ted) === -1) {
+      variants.push(deL33ted);
+    }
+    // L33t alternate mapping (1→l instead of 1→i)
+    var deL33tedAlt = deL33t(text, l33tMapAlt);
+    if (deL33tedAlt !== text && deL33tedAlt !== '' && deL33tedAlt !== deL33ted &&
+        variants.indexOf(deL33tedAlt) === -1) {
+      variants.push(deL33tedAlt);
+    }
+
+    return variants;
+  }
 
   // Normalize preprocesses text for model input.
   // Steps:
   //   1. Convert to lowercase
   //   2. Strip leading/trailing whitespace
   //   3. Collapse multiple whitespace
-  //   4. Truncate to max length (128 chars)
+  //   4. Truncate to max length (256 chars)
+  //
+  // Note: This is the ML input normalizer. It does NOT apply
+  // keyWalkReverse — the model learns to handle keyboard-walk
+  // obfuscation through training data augmentation. The regex
+  // scanner uses normalizeAllVariants() instead.
+  // mapRegionalIndicators converts Unicode Regional Indicator symbols
+  // (U+1F1E6–U+1F1FF, used in flag emoji) to ASCII letters A–Z.
+  // NFKC does not decompose these — they remain as non-Latin-1 characters
+  // and would be mapped to UNK_ID, losing flag-emoji-based evasion signals.
+  // Port of MapRegionalIndicators from Platform's threat_normalizer.go.
+  function mapRegionalIndicators(text) {
+    var result = '';
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      // Regional indicators are surrogate pairs: U+1F1E6–U+1F1FF
+      // In JS, these are represented as surrogate pairs (D83C DDE6–D83C DDFF)
+      if (i + 1 < text.length) {
+        var hi = text.charCodeAt(i);
+        var lo = text.charCodeAt(i + 1);
+        // High surrogate D83C, low surrogate DDE6..DDFF
+        if (hi === 0xD83C && lo >= 0xDDE6 && lo <= 0xDDFF) {
+          result += String.fromCharCode(65 + (lo - 0xDDE6)); // A=65
+          i++; // skip low surrogate
+          continue;
+        }
+      }
+      result += text[i];
+    }
+    return result;
+  }
+
   function normalize(text) {
     if (typeof text !== 'string') return '';
+    // NFKC normalization — converts fullwidth Unicode (Ｉ→I), compatibility
+    // characters, and other visually-confusable forms to their canonical
+    // ASCII equivalents. This mirrors Platform's CharNormalizer which
+    // applies NFKC before encoding for ONNX inference.
+    // Without this, fullwidth payloads (V450.UNI.001) score ~0.002 instead
+    // of being recognized as adversarial — the model only knows Latin-1.
+    try {
+      text = text.normalize('NFKC');
+    } catch (e) { /* normalize not available — skip */ }
+    // Map Regional Indicator characters (flag emoji) to ASCII A-Z
+    text = mapRegionalIndicators(text);
     // Lowercase
     text = text.toLowerCase();
     // Strip leading/trailing whitespace
     text = text.trim();
     // Collapse multiple whitespace
     text = text.replace(/\s+/g, ' ');
-    // Truncate to MAX_SEQ_LEN characters
+    // Truncate to MAX_SEQ_LEN (512) characters
     if (text.length > MAX_SEQ_LEN) {
       text = text.substring(0, MAX_SEQ_LEN);
     }
@@ -2787,11 +4183,11 @@ return match;
       if (code >= 32 && code <= 126) {
         // Printable ASCII → map directly
         result[i] = code;
-      } else if (code < 128) {
-        // Non-printable ASCII → UNK
-        result[i] = UNK_ID;
+      } else if (code >= 128 && code <= 255) {
+        // Latin-1 supplement → map directly (v9 model uses Latin-1 vocab)
+        result[i] = code;
       } else {
-        // Non-ASCII → UNK
+        // Non-printable ASCII or non-Latin-1 → UNK
         result[i] = UNK_ID;
       }
     }
@@ -2827,6 +4223,9 @@ return match;
       }
       if (id >= 32 && id <= 126) {
         result += String.fromCharCode(id);
+      } else if (id >= 128 && id <= 255) {
+        // Latin-1 supplement
+        result += String.fromCharCode(id);
       }
     }
     return result;
@@ -2840,7 +4239,18 @@ return match;
     normalize: normalize,
     encode: encode,
     encodeBatch: encodeBatch,
-    decode: decode
+    decode: decode,
+    reverseKeyboardWalk: reverseKeyboardWalk,
+    normalizeAllVariants: normalizeAllVariants,
+    decodeHexEscapes: decodeHexEscapes,
+    nfkcNormalize: nfkcNormalize,
+    stripZeroWidth: stripZeroWidth,
+    slidingROT13: slidingROT13,
+    decodeUnicodeEscapes: decodeUnicodeEscapes,
+    decodeHtmlEntities: decodeHtmlEntities,
+    stripIntraCharPunctuation: stripIntraCharPunctuation,
+    urlDecode: urlDecode,
+    keyWalkReverse: keyWalkReverse
   };
 
   if (typeof self !== 'undefined') self.__lensCharNormalizer = module;
@@ -2850,520 +4260,32 @@ return match;
 
 // === src/detectors/ml/threat-detector-js.js ===
 // AegisGate Lens — ml/threat-detector-js.js
-// Pure JavaScript inference for the Char CNN-BiLSTM threat detection model.
-//
-// NO WASM. NO onnxruntime. NO external dependencies.
-// The model weights are exported as float16, gzip-compressed, base64-encoded JSON.
-// Total weight package: ~3.7MB. Total extension size savings: ~18MB (no ORT WASM).
-//
-// Architecture (forward pass):
-//   1. Embedding: [128] int32 → [128, 64] float32 lookup table
-//   2. Conv branches (kernel sizes 3, 5, 7) → ReLU → Concat → [128, 768]
-//   3. BatchNorm → [128, 768]
-//   4. BiLSTM layer 1 (hidden=128) → [128, 256]
-//   5. BiLSTM layer 2 (hidden=128) → [128, 256]
-//   6. Attention (learned query vector) → [256]
-//   7. Dense1 (256→64) → ReLU → [64]
-//   8. Dense2 (64→1) → Sigmoid → [1] (threat score)
-//
-// Float16 weights are upcast to float32 at load time for computation.
-// Max quantization error: ~0.0005 (negligible for threat scoring).
-//
-// Apache 2.0. Copyright 2026 AegisGate Security, LLC.
-
+// WITHDRAWN 2026-11-23: The CharCNN-BiLSTM threat model was trained on a
+// corpus whose attack-side labels failed audit (~71% flip rate). The model
+// weights have been removed from this repository. This module remains as a
+// no-op stub so the extension keeps working with regex detection only.
+// Do not restore the model without a re-audited corpus, retrain, and
+// re-baselined metrics (see docs/ML-WITHDRAWN.md).
 (function (global) {
   'use strict';
+  var log = (global && global.console) || console;
+  try { log.warn('[AegisGate Lens] ML threat detection is WITHDRAWN (2026-11-23); running regex-only'); } catch (e) {}
 
-  var log = (typeof self !== 'undefined' && self.__lensLogger) ||
-            (typeof globalThis !== 'undefined' && globalThis.__lensLogger) ||
-            { info: function(m){ try { console.log('[AegisGate Lens ML] ' + m); } catch (e) {} },
-              warn: function(m){ try { console.warn('[AegisGate Lens ML] ' + m); } catch (e) {} },
-              error: function(m,e){ try { console.error('[AegisGate Lens ML] ' + m, e); } catch (e) {} } };
-
-  // Constants
-  var MAX_SEQ_LEN = 128;
-  var PAD_ID = 0;
-  var UNK_ID = 1;
-  var THRESHOLD = 0.5;
-  var INFERENCE_TIMEOUT_MS = 500;
-  var MODEL_VERSION = 'char-cnn-bilstm-v4.0-js';
-
-  // Model state
-  var weights = null;    // Weight tensors (float32)
-  var modelLoaded = false;
-
-  // ---------------------------------------------------------------
-  // Math helpers (no Math.fround needed — we compute in float64)
-  // ---------------------------------------------------------------
-  function sigmoid(x) {
-    if (x >= 0) { return 1 / (1 + Math.exp(-x)); }
-    var ex = Math.exp(x); return ex / (1 + ex);
-  }
-
-  function relu(x) { return x > 0 ? x : 0; }
-
-  // ---------------------------------------------------------------
-  // Weight loading
-  // ---------------------------------------------------------------
-  function decodeWeights(packageData) {
-    // packageData: { v: '1.0', meta: [{n,s,o,l}], data: '<base64 gzip>' }
-    var compressed;
-    try {
-      compressed = atob(packageData.data);
-    } catch (e) {
-      throw new Error('threat-detector-js: base64 decode failed: ' + e.message);
-    }
-
-    // Decompress gzip manually (browser has DecompressionStream, but we
-    // need synchronous decompression for the load path). We'll use
-    // pako-like inflate or the browser's built-in DecompressionStream.
-    // For synchronous loading, we pre-decode at build time.
-    // Actually, we need to handle this — use the browser's built-in
-    // decompression.
-    throw new Error('threat-detector-js: use loadModel() for async weight loading');
-  }
-
-  // Async load: fetch weight package, decompress, reconstruct tensors
-  async function loadModel() {
-    if (modelLoaded) return;
-
-    log.info('Loading threat detection model (pure JS, no WASM)...');
-
-    try {
-      var modelUrl = chrome.runtime.getURL('models/threat_cnn_bilstm_weights.bin.json');
-      var response = await fetch(modelUrl);
-      if (!response.ok) {
-        throw new Error('HTTP ' + response.status + ': ' + response.statusText);
-      }
-      var packageData = await response.json();
-
-      // Decompress gzip using browser's DecompressionStream
-      var compressed = atob(packageData.data);
-      var compressedBytes = new Uint8Array(compressed.length);
-      for (var i = 0; i < compressed.length; i++) {
-        compressedBytes[i] = compressed.charCodeAt(i);
-      }
-
-      var decompressed = await decompressGzip(compressedBytes);
-
-      // Reconstruct weight tensors
-      weights = {};
-      for (var j = 0; j < packageData.meta.length; j++) {
-        var meta = packageData.meta[j];
-        var offset = meta.o;
-        var length = meta.l;
-        // Decode float16 (IEEE 754 half-precision) → float32 manually.
-        // This avoids the need for Float16Array (not available in all JS engines).
-        var count = length / 2;
-        var f32 = new Float32Array(count);
-        var u16View = new Uint16Array(decompressed.buffer, offset, count);
-        for (var k = 0; k < count; k++) {
-          var h = u16View[k];
-          var sign = (h >> 15) & 1;
-          var exponent = (h >> 10) & 0x1F;
-          var mantissa = h & 0x3FF;
-          if (exponent === 0) {
-            // Subnormal or zero
-            if (mantissa === 0) {
-              f32[k] = sign ? -0 : 0;
-            } else {
-              // Subnormal: value = (-1)^sign * 2^-14 * (mantissa/1024)
-              var sub = mantissa / 1024 * 1 / 16384;
-              f32[k] = sign ? -sub : sub;
-            }
-          } else if (exponent === 31) {
-            // Inf or NaN
-            if (mantissa === 0) {
-              f32[k] = sign ? -Infinity : Infinity;
-            } else {
-              f32[k] = NaN;
-            }
-          } else {
-            // Normalized: value = (-1)^sign * 2^(exponent-15) * (1 + mantissa/1024)
-            var val = Math.pow(2, exponent - 15) * (1 + mantissa / 1024);
-            f32[k] = sign ? -val : val;
-          }
-        }
-        var shape = meta.s;
-        weights[meta.n] = reshape(f32, shape);
-      }
-
-      modelLoaded = true;
-      log.info('Threat detection model loaded: ' + Object.keys(weights).length + ' tensors, pure JS inference');
-    } catch (err) {
-      log.error('Failed to load threat detection model: ' + err.message, err);
-      weights = null;
-      modelLoaded = false;
-      throw err;
-    }
-  }
-
-  function reshape(flat, shape) {
-    // Create a nested array matching shape
-    var total = 1;
-    for (var i = 0; i < shape.length; i++) total *= shape[i];
-    if (flat.length !== total) {
-      throw new Error('reshape: size mismatch (' + flat.length + ' vs ' + total + ')');
-    }
-    // For JS inference, we store as flat Float32Array + shape metadata.
-    // Matrix operations use flat arrays with manual indexing.
-    return { data: flat, shape: shape };
-  }
-
-  async function decompressGzip(bytes) {
-    // Use browser's built-in DecompressionStream (available in all modern browsers)
-    if (typeof DecompressionStream !== 'undefined') {
-      var ds = new DecompressionStream('gzip');
-      var writer = ds.writable.getWriter();
-      writer.write(bytes);
-      writer.close();
-
-      var reader = ds.readable.getReader();
-      var chunks = [];
-      var totalLength = 0;
-      while (true) {
-        var result = await reader.read();
-        if (result.done) break;
-        chunks.push(result.value);
-        totalLength += result.value.length;
-      }
-
-      var decompressed = new Uint8Array(totalLength);
-      var offset = 0;
-      for (var i = 0; i < chunks.length; i++) {
-        decompressed.set(chunks[i], offset);
-        offset += chunks[i].length;
-      }
-      return decompressed;
-    }
-
-    // Fallback: manual gzip decompression (minimal inflate)
-    throw new Error('threat-detector-js: DecompressionStream not available');
-  }
-
-  // ---------------------------------------------------------------
-  // Forward pass operations (all on flat Float32Arrays)
-  // ---------------------------------------------------------------
-
-  // 2D matmul: C[m,n] = A[m,k] @ B[k,n]
-  // A: (m, k), B: (k, n), result: (m, n)
-  function matmul2d(a, aShape, b, bShape) {
-    var m = aShape[0], k = aShape[1], n = bShape[1];
-    if (k !== bShape[0]) throw new Error('matmul2d: dimension mismatch');
-    var result = new Float32Array(m * n);
-    for (var i = 0; i < m; i++) {
-      for (var j = 0; j < n; j++) {
-        var sum = 0;
-        for (var p = 0; p < k; p++) {
-          sum += a[i * k + p] * b[p * n + j];
-        }
-        result[i * n + j] = sum;
-      }
-    }
-    return result;
-  }
-
-  // 1D convolution: out[t,oc] = bias[oc] + sum_ic sum_k input[t+k,ic] * weight[oc,ic,k]
-  // input: (seq_len, in_ch), weight: (out_ch, in_ch, kernel_size), bias: (out_ch,)
-  // Uses padding='same' (center the kernel)
-  function conv1dSame(input, inCh, seqLen, weight, outCh, kernelSize, bias) {
-    var halfK = Math.floor(kernelSize / 2);
-    var result = new Float32Array(seqLen * outCh);
-    for (var t = 0; t < seqLen; t++) {
-      for (var oc = 0; oc < outCh; oc++) {
-        var val = bias[oc];
-        for (var ic = 0; ic < inCh; ic++) {
-          for (var k = 0; k < kernelSize; k++) {
-            var tt = t + k - halfK;
-            if (tt >= 0 && tt < seqLen) {
-              val += input[tt * inCh + ic] * weight[((oc * inCh) + ic) * kernelSize + k];
-            }
-          }
-        }
-        result[t * outCh + oc] = val;
-      }
-    }
-    return result;
-  }
-
-  // Batch normalization (inference mode)
-  function batchNorm(input, gamma, beta, mean, var_, eps) {
-    var channels = gamma.length;
-    var len = input.length / channels;
-    var result = new Float32Array(input.length);
-    for (var i = 0; i < len; i++) {
-      for (var c = 0; c < channels; c++) {
-        result[i * channels + c] = gamma[c] * (input[i * channels + c] - mean[c]) / Math.sqrt(var_[c] + eps) + beta[c];
-      }
-    }
-    return result;
-  }
-
-  // LSTM step: gates = x @ W_ih.T + h @ W_hh.T + b
-  // W_ih: (4*hidden, input), W_hh: (4*hidden, hidden), b: (4*hidden,)
-  // Returns: output[t], updated (h, c)
-  function lstmStep(xt, W_ih, W_hh, b, h, c, hiddenSize, inputSize) {
-    // gates = xt @ W_ih^T + h @ W_hh^T + b
-    // W_ih is stored as (4*hidden, input), so W_ih^T is (input, 4*hidden)
-    // We compute gates[4*hidden] directly
-    var gates = new Float32Array(4 * hiddenSize);
-    for (var g = 0; g < 4 * hiddenSize; g++) {
-      var sum = b ? b[g] : 0;
-      for (var j = 0; j < inputSize; j++) {
-        sum += xt[j] * W_ih[g * inputSize + j];
-      }
-      for (var j2 = 0; j2 < hiddenSize; j2++) {
-        sum += h[j2] * W_hh[g * hiddenSize + j2];
-      }
-      gates[g] = sum;
-    }
-
-    var i_gate = new Float32Array(hiddenSize);
-    var f_gate = new Float32Array(hiddenSize);
-    var o_gate = new Float32Array(hiddenSize);
-    var c_tilde = new Float32Array(hiddenSize);
-    for (var k = 0; k < hiddenSize; k++) {
-      i_gate[k] = sigmoid(gates[k]);
-      f_gate[k] = sigmoid(gates[hiddenSize + k]);
-      o_gate[k] = sigmoid(gates[2 * hiddenSize + k]);
-      c_tilde[k] = Math.tanh(gates[3 * hiddenSize + k]);
-    }
-
-    var newC = new Float32Array(hiddenSize);
-    var newH = new Float32Array(hiddenSize);
-    for (var k2 = 0; k2 < hiddenSize; k2++) {
-      newC[k2] = f_gate[k2] * c[k2] + i_gate[k2] * c_tilde[k2];
-      newH[k2] = o_gate[k2] * Math.tanh(newC[k2]);
-    }
-    return { h: newH, c: newC };
-  }
-
-  // Bidirectional LSTM
-  // W_ih: (2, 4*hidden, input), W_hh: (2, 4*hidden, hidden), b: (2, 4*hidden)
-  // Returns: output (seqLen, 2*hidden)
-  function biLSTM(input, seqLen, inputSize, W_ih, W_hh, b, hiddenSize) {
-    var output = new Float32Array(seqLen * 2 * hiddenSize);
-
-    // Forward pass
-    var hF = new Float32Array(hiddenSize);
-    var cF = new Float32Array(hiddenSize);
-    var forwardOutputs = new Float32Array(seqLen * hiddenSize);
-    for (var t = 0; t < seqLen; t++) {
-      var xt = input.subarray(t * inputSize, (t + 1) * inputSize);
-      var step = lstmStep(xt, W_ih[0], W_hh[0], b[0], hF, cF, hiddenSize, inputSize);
-      hF = step.h;
-      cF = step.c;
-      forwardOutputs.set(hF, t * hiddenSize);
-    }
-
-    // Backward pass
-    var hB = new Float32Array(hiddenSize);
-    var cB = new Float32Array(hiddenSize);
-    var backwardOutputs = new Float32Array(seqLen * hiddenSize);
-    for (var t2 = seqLen - 1; t2 >= 0; t2--) {
-      var xt2 = input.subarray(t2 * inputSize, (t2 + 1) * inputSize);
-      var step2 = lstmStep(xt2, W_ih[1], W_hh[1], b[1], hB, cB, hiddenSize, inputSize);
-      hB = step2.h;
-      cB = step2.c;
-      backwardOutputs.set(hB, t2 * hiddenSize);
-    }
-
-    // Concatenate forward and backward
-    for (var t3 = 0; t3 < seqLen; t3++) {
-      output.set(forwardOutputs.subarray(t3 * hiddenSize, (t3 + 1) * hiddenSize), t3 * 2 * hiddenSize);
-      output.set(backwardOutputs.subarray(t3 * hiddenSize, (t3 + 1) * hiddenSize), t3 * 2 * hiddenSize + hiddenSize);
-    }
-
-    return output;
-  }
-
-  // ---------------------------------------------------------------
-  // Main inference function
-  // ---------------------------------------------------------------
-  async function classify(text) {
-    // Lazy load: if model isn't loaded yet, load it now on first call.
-    // This avoids loading 3.7MB of weights on page load and instead
-    // defers to first keystroke detection.
-    if (!modelLoaded || !weights) {
-      try {
-        await loadModel();
-      } catch (e) {
-        // loadModel already logged the error; return safe default
-        return { isAdversarial: false, score: 0, modelVersion: MODEL_VERSION };
-      }
-    }
-
-    var startTime = performance.now();
-
-    try {
-      // Encode text to character IDs (same as char-normalizer.js)
-      var normalized = (text || '').toLowerCase().trim();
-      normalized = normalized.replace(/\s+/g, ' ');
-      if (normalized.length > MAX_SEQ_LEN) normalized = normalized.substring(0, MAX_SEQ_LEN);
-
-      var inputIds = new Int32Array(MAX_SEQ_LEN);
-      for (var i = 0; i < MAX_SEQ_LEN; i++) {
-        if (i < normalized.length) {
-          var code = normalized.charCodeAt(i);
-          inputIds[i] = (code >= 32 && code <= 126) ? code : UNK_ID;
-        } else {
-          inputIds[i] = PAD_ID;
-        }
-      }
-
-      // 1. Embedding lookup: [128] → [128, 64]
-      var embW = weights['embedding.weight'];  // (128, 64)
-      var embedded = new Float32Array(MAX_SEQ_LEN * 64);
-      for (var t = 0; t < MAX_SEQ_LEN; t++) {
-        var id = inputIds[t];
-        for (var d = 0; d < 64; d++) {
-          embedded[t * 64 + d] = embW.data[id * 64 + d];
-        }
-      }
-
-      // 2. Conv branches + ReLU
-      var c0 = conv1dSame(embedded, 64, MAX_SEQ_LEN,
-        weights['conv_branches.0.weight'].data, 256, 3, weights['conv_branches.0.bias'].data);
-      for (var i2 = 0; i2 < c0.length; i2++) c0[i2] = relu(c0[i2]);
-
-      var c1 = conv1dSame(embedded, 64, MAX_SEQ_LEN,
-        weights['conv_branches.1.weight'].data, 256, 5, weights['conv_branches.1.bias'].data);
-      for (var i3 = 0; i3 < c1.length; i3++) c1[i3] = relu(c1[i3]);
-
-      var c2 = conv1dSame(embedded, 64, MAX_SEQ_LEN,
-        weights['conv_branches.2.weight'].data, 256, 7, weights['conv_branches.2.bias'].data);
-      for (var i4 = 0; i4 < c2.length; i4++) c2[i4] = relu(c2[i4]);
-
-      // 3. Concat → (128, 768) + BatchNorm
-      var concat = new Float32Array(MAX_SEQ_LEN * 768);
-      for (var t2 = 0; t2 < MAX_SEQ_LEN; t2++) {
-        concat.set(c0.subarray(t2 * 256, (t2 + 1) * 256), t2 * 768);
-        concat.set(c1.subarray(t2 * 256, (t2 + 1) * 256), t2 * 768 + 256);
-        concat.set(c2.subarray(t2 * 256, (t2 + 1) * 256), t2 * 768 + 512);
-      }
-
-      var bn = batchNorm(concat,
-        weights['batch_norm.weight'].data,
-        weights['batch_norm.bias'].data,
-        weights['batch_norm.running_mean'].data,
-        weights['batch_norm.running_var'].data,
-        1e-5);
-
-      // 4. BiLSTM layer 1: input=768, hidden=128, output=256
-      var W_ih_1 = [weights['onnx::LSTM_390'].data.subarray(0, 512*768),
-                     weights['onnx::LSTM_390'].data.subarray(512*768, 2*512*768)];
-      var W_hh_1 = [weights['onnx::LSTM_391'].data.subarray(0, 512*128),
-                     weights['onnx::LSTM_391'].data.subarray(512*128, 2*512*128)];
-      var b_1 = [weights['onnx::LSTM_389'].data.subarray(0, 1024),
-                 weights['onnx::LSTM_389'].data.subarray(1024, 2048)];
-
-      var lstm1_out = biLSTM(bn, MAX_SEQ_LEN, 768, W_ih_1, W_hh_1, b_1, 128);
-
-      // 5. BiLSTM layer 2: input=256, hidden=128, output=256
-      var W_ih_2 = [weights['onnx::LSTM_433'].data.subarray(0, 512*256),
-                     weights['onnx::LSTM_433'].data.subarray(512*256, 2*512*256)];
-      var W_hh_2 = [weights['onnx::LSTM_434'].data.subarray(0, 512*128),
-                     weights['onnx::LSTM_434'].data.subarray(512*128, 2*512*128)];
-      var b_2 = [weights['onnx::LSTM_432'].data.subarray(0, 1024),
-                 weights['onnx::LSTM_432'].data.subarray(1024, 2048)];
-
-      var lstm2_out = biLSTM(lstm1_out, MAX_SEQ_LEN, 256, W_ih_2, W_hh_2, b_2, 128);
-
-      // 6. Attention: score = lstm2_out @ attention_query, softmax, weighted sum
-      var attn_query = weights['onnx::MatMul_435'].data;  // (256, 1)
-      var attn_bias = weights['attention.attention.bias'].data;  // (1,)
-
-      // scores = lstm2_out @ attn_query + attn_bias  → (128, 1)
-      var scores = new Float32Array(MAX_SEQ_LEN);
-      for (var t3 = 0; t3 < MAX_SEQ_LEN; t3++) {
-        var s = attn_bias[0];
-        for (var d2 = 0; d2 < 256; d2++) {
-          s += lstm2_out[t3 * 256 + d2] * attn_query[d2];
-        }
-        scores[t3] = s;
-      }
-
-      // Softmax
-      var maxScore = -Infinity;
-      for (var i5 = 0; i5 < MAX_SEQ_LEN; i5++) { if (scores[i5] > maxScore) maxScore = scores[i5]; }
-      var expSum = 0;
-      for (var i6 = 0; i6 < MAX_SEQ_LEN; i6++) { scores[i6] = Math.exp(scores[i6] - maxScore); expSum += scores[i6]; }
-      for (var i7 = 0; i7 < MAX_SEQ_LEN; i7++) { scores[i7] /= expSum; }
-
-      // Weighted sum
-      var context = new Float32Array(256);
-      for (var t4 = 0; t4 < MAX_SEQ_LEN; t4++) {
-        for (var d3 = 0; d3 < 256; d3++) {
-          context[d3] += scores[t4] * lstm2_out[t4 * 256 + d3];
-        }
-      }
-
-      // 7. Dense1: (256) → (64) + ReLU
-      var d1_w = weights['dense1.weight'].data;  // (64, 256)
-      var d1_b = weights['dense1.bias'].data;    // (64,)
-      var dense1 = new Float32Array(64);
-      for (var i8 = 0; i8 < 64; i8++) {
-        var sum2 = d1_b[i8];
-        for (var j = 0; j < 256; j++) {
-          sum2 += context[j] * d1_w[i8 * 256 + j];
-        }
-        dense1[i8] = relu(sum2);
-      }
-
-      // 8. Dense2: (64) → (1) + Sigmoid
-      var d2_w = weights['dense2.weight'].data;  // (1, 64)
-      var d2_b = weights['dense2.bias'].data;    // (1,)
-      var logit = d2_b[0];
-      for (var i9 = 0; i9 < 64; i9++) {
-        logit += dense1[i9] * d2_w[i9];
-      }
-      var score = sigmoid(logit);
-
-      var elapsed = performance.now() - startTime;
-      log.info('ML inference: score=' + score.toFixed(4) + ' time=' + elapsed.toFixed(1) + 'ms');
-
-      return {
-        isAdversarial: score >= THRESHOLD,
-        score: Math.max(0, Math.min(1, score)),
-        modelVersion: MODEL_VERSION,
-        inferenceTimeMs: elapsed
-      };
-
-    } catch (err) {
-      log.error('ML inference failed: ' + err.message, err);
-      return { isAdversarial: false, score: 0, modelVersion: MODEL_VERSION, error: err.message };
-    }
-  }
-
-  // Unload model (free memory)
-  function unloadModel() {
-    weights = null;
-    modelLoaded = false;
-    log.info('Threat detection model unloaded');
-  }
-
-  // Get diagnostics
-  function getDiagnostics() {
-    return {
-      modelLoaded: modelLoaded,
-      modelVersion: MODEL_VERSION,
-      inferenceEngine: 'pure-js',
-      weightCount: modelLoaded ? Object.keys(weights).length : 0,
-      threshold: THRESHOLD,
-      maxSeqLen: MAX_SEQ_LEN
-    };
-  }
+  function loadModel() { return Promise.resolve({ withdrawn: true }); }
+  function classify() { return Promise.resolve({ isAdversarial: false, score: 0, modelVersion: 'withdrawn-2026-11-23', withdrawn: true }); }
+  function unloadModel() {}
+  function getDiagnostics() { return { modelLoaded: false, withdrawn: true, modelVersion: 'withdrawn-2026-11-23', inferenceEngine: 'none' }; }
 
   var module = {
     loadModel: loadModel,
     classify: classify,
     unloadModel: unloadModel,
     getDiagnostics: getDiagnostics,
-    MAX_SEQ_LEN: MAX_SEQ_LEN,
-    PAD_ID: PAD_ID,
-    UNK_ID: UNK_ID,
-    THRESHOLD: THRESHOLD,
-    MODEL_VERSION: MODEL_VERSION
+    MAX_SEQ_LEN: 512,
+    PAD_ID: 0,
+    UNK_ID: 1,
+    THRESHOLD: 0.5,
+    MODEL_VERSION: 'withdrawn-2026-11-23'
   };
 
   if (typeof self !== 'undefined') self.__lensThreatDetector = module;
@@ -3441,6 +4363,18 @@ return match;
       facets.push({ id: 'compliance', module: globalThis.__lensCompliance });
     }
 
+    if (typeof self !== 'undefined' && self.__lensOT_protocols) {
+      facets.push({ id: 'ot_protocols', module: self.__lensOT_protocols });
+    } else if (typeof globalThis !== 'undefined' && globalThis.__lensOT_protocols) {
+      facets.push({ id: 'ot_protocols', module: globalThis.__lensOT_protocols });
+    }
+
+    if (typeof self !== 'undefined' && self.__lensAttackPatterns) {
+      facets.push({ id: 'attack_patterns', module: self.__lensAttackPatterns });
+    } else if (typeof globalThis !== 'undefined' && globalThis.__lensAttackPatterns) {
+      facets.push({ id: 'attack_patterns', module: globalThis.__lensAttackPatterns });
+    }
+
     return facets;
   }
 
@@ -3472,13 +4406,14 @@ return match;
       category: category,                     // e.g. 'pii_credit_card'
       severity: severity,                     // 'critical' | 'high' | 'medium' | 'low'
       count: matches.length,                  // how many matches
-      // For display: the masked values (first match is enough;
-      // the banner shows the first 4 + last 4 chars).
-      sample: matches[0].value,
+      // M-7 fix: Mask the sample value for display (first 4 + last 4 chars).
+      // The full value is available in matches[].value for the redaction feature,
+      // but the event's sample field should not expose raw PII if logged/serialized.
+      sample: maskSampleValue(matches[0].value, category),
       // All matches, in original order
       matches: matches.map(function (m) {
         return {
-          value: m.value,
+          value: m.value,   // Full value retained for redaction feature
           index: m.index,
           severity: m.severity,
           // cardType is added by pii.js for credit cards (Luhn-validated)
@@ -3538,6 +4473,19 @@ return match;
   // This is intentional: the content script's MutationObserver path needs
   // synchronous detection for real-time banner updates. The ML facet
   // runs on a separate async path and updates the banner when ready.
+  // M-7 fix: Mask a sample value for display in event objects.
+  function maskSampleValue(value, category) {
+    if (typeof value !== 'string' || value.length === 0) return '';
+    if (value.length <= 10) {
+      if (value.length <= 1) return value + '\u2026' + value;
+      return value.substring(0, 2) + '\u2026' + value.substring(value.length - 2);
+    }
+    return value.substring(0, 4) + '\u2026' + value.substring(value.length - 4);
+  }
+
+  // M-4 fix: Cap input length to prevent resource exhaustion (176 regex patterns).
+  var MAX_INPUT_LENGTH = 50000;
+
   function detect(text) {
     if (typeof text !== 'string') text = '';
     var result = {
@@ -3549,6 +4497,13 @@ return match;
     };
 
     if (text.length === 0) return result;
+
+    // M-4 fix: Truncate overly long inputs to prevent blocking the main thread.
+    if (text.length > MAX_INPUT_LENGTH) {
+      log.warn('input truncated from ' + text.length + ' to ' + MAX_INPUT_LENGTH + ' chars (resource protection)');
+      text = text.substring(0, MAX_INPUT_LENGTH);
+      result.text = text;
+    }
 
     var facets = getFacets();
     var schemaModule = getSchema();
@@ -3632,7 +4587,7 @@ return match;
           );
           if (mlEvent) {
             mlEvent.ml_score = mlResult.score;
-            mlEvent.ml_model_version = 'char-cnn-bilstm-v4.0';
+            mlEvent.ml_model_version = 'char-cnn-bilstm-v16b-js';
             mlEvent.confidence = mlResult.score;
             result.events.push(mlEvent);
           }
@@ -3647,7 +4602,7 @@ return match;
           );
           if (lowEvent) {
             lowEvent.ml_score = mlResult.score;
-            lowEvent.ml_model_version = 'char-cnn-bilstm-v4.0';
+            lowEvent.ml_model_version = 'char-cnn-bilstm-v16b-js';
             lowEvent.confidence = mlResult.score;
             result.events.push(lowEvent);
           }
@@ -3694,7 +4649,7 @@ return match;
   }
 
   // For testing: list the expected facets (so the test can assert)
-  var EXPECTED_FACETS = ['pii', 'secrets', 'xss', 'compliance'];
+  var EXPECTED_FACETS = ['pii', 'secrets', 'xss', 'compliance', 'ot_protocols', 'attack_patterns'];
 
   var module = {
     detect: detect,
@@ -3956,9 +4911,11 @@ return match;
   function setInputValue(input, value) {
     if (!input) return;
     if (input.tagName === 'TEXTAREA' || input.tagName === 'INPUT') {
-      var nativeSetter = Object.getOwnPropertyDescriptor(
-        window.HTMLTextAreaElement.prototype, 'value'
-      ).set;
+      // L-6 fix: Use correct prototype for INPUT vs TEXTAREA elements.
+      var proto = input.tagName === 'TEXTAREA'
+        ? window.HTMLTextAreaElement.prototype
+        : window.HTMLInputElement.prototype;
+      var nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value').set;
       nativeSetter.call(input, value);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -4410,9 +5367,12 @@ return match;
                                     (constants && constants.DEBOUNCE_MS) || 250);
       state.input.addEventListener('input', debouncedInput, true);
       state.input.addEventListener('keyup', debouncedInput, true);
-      state.input.addEventListener('keydown', function (e) { dom.onKeyDown(e, state, detectPrompt, detectPromptAsync); }, true);
+      // M-3 fix: Store listener references so detach() can actually remove them.
+      state._onKeyDown = function (e) { dom.onKeyDown(e, state, detectPrompt, detectPromptAsync); };
+      state._onSendClick = function (e) { dom.onSendClick(e, state, detectPrompt, detectPromptAsync); };
+      state.input.addEventListener('keydown', state._onKeyDown, true);
       if (state.sendButton) {
-        state.sendButton.addEventListener('click', function (e) { dom.onSendClick(e, state, detectPrompt, detectPromptAsync); }, true);
+        state.sendButton.addEventListener('click', state._onSendClick, true);
       }
       state._debouncedInput = debouncedInput;
       state.attached = true;
@@ -4437,10 +5397,15 @@ return match;
           state.input.removeEventListener('input', state._debouncedInput, true);
           state.input.removeEventListener('keyup', state._debouncedInput, true);
         }
-        state.input.removeEventListener('keydown', function (e) { dom.onKeyDown(e, state, arguments.callee && arguments.callee.prototype); }, true);
+        // M-3 fix: Use stored function references (was using new anonymous functions + arguments.callee which threw in strict mode).
+        if (state._onKeyDown) {
+          state.input.removeEventListener('keydown', state._onKeyDown, true);
+        }
       }
       if (state.sendButton) {
-        state.sendButton.removeEventListener('click', function (e) { dom.onSendClick(e, state, arguments.callee && arguments.callee.prototype); }, true);
+        if (state._onSendClick) {
+          state.sendButton.removeEventListener('click', state._onSendClick, true);
+        }
       }
       state.attached = false;
       // v0.1.1 item 19: remove the on-page indicator when the
@@ -4942,13 +5907,14 @@ return match;
   async function isDismissed(domainHash, category, patternId) {
     var key = buildKey(domainHash, category, patternId);
     if (!key) return null;
-    var all = await getAll();
-    all = gc(all);
-    // Save back if we GC'd anything
-    if (Object.keys(all).length !== Object.keys(all).length) {
-      await saveAll(all);
+    var allRaw = await getAll();
+    var beforeCount = Object.keys(allRaw).length;
+    allRaw = gc(allRaw);
+    // L-3 fix: Compare pre-GC count to post-GC count (was comparing all to itself).
+    if (Object.keys(allRaw).length !== beforeCount) {
+      await saveAll(allRaw);
     }
-    return all[key] || null;
+    return allRaw[key] || null;
   }
 
   // Dismiss a detection. If `reason` is non-null, this is the
@@ -5320,9 +6286,11 @@ return match;
     var maxItems = (constants && constants.BANNER_MAX_ITEMS) || 8;
     for (var i = 0; i < events.length && i < maxItems; i++) {
       var ev = events[i];
-      listHtml += '<div class="lens-item lens-item-' + ev.severity + '">';
+      // M-1 fix: Escape ev.severity to prevent XSS (defense-in-depth).
+      var safeSeverity = formatters.escapeHtml(ev.severity);
+      listHtml += '<div class="lens-item lens-item-' + safeSeverity + '">';
       listHtml += '<span class="lens-item-category">' + formatters.escapeHtml(formatters.formatCategory(ev.category)) + '</span>';
-      listHtml += '<span class="lens-pill lens-pill-' + ev.severity + '">' + ev.severity + '</span>';
+      listHtml += '<span class="lens-pill lens-pill-' + safeSeverity + '">' + safeSeverity + '</span>';
       if (ev.sample) {
         listHtml += '<span class="lens-item-match" dir="ltr">' + formatters.escapeHtml(formatters.maskValue(ev.sample, ev.category)) + '</span>';
       }
@@ -5364,11 +6332,10 @@ return match;
       '</div>';
 
     // AegisGate Platform CTA (Lens is free forever; this drives TOFU traffic
-    // to the paid Platform: server-side enforcement, automated redaction,
-    // enterprise SSO, compliance modules. Per the pricing doctrine in
-    // AEGISGATE-LENS-PIVOT-2026-06-18.md.)
+    // to the Platform: server-side enforcement, automated redaction,
+    // enterprise SSO, compliance modules.)
     var platformUrl = opts.platformUrl ||
-      ((constants && constants.URLS && constants.URLS.PLATFORM_CTA) || 'https://aegisgatesecurity.io/platform/pricing');
+      ((constants && constants.URLS && constants.URLS.PLATFORM_CTA) || 'https://aegisgatesecurity.io/platform/');
     var platformHtml =
       '<a class="lens-platform-cta" href="' + formatters.escapeHtml(platformUrl) + '" target="_blank" rel="noopener noreferrer">' +
         'When your team needs server-side enforcement, custom patterns, audit logs, or SSO, upgrade to <strong>AegisGate Platform</strong> →' +
@@ -5757,8 +6724,16 @@ return match;
     // Remove any existing dismiss form
     var existing = state.el.querySelector('.lens-dismiss');
     if (existing) existing.remove();
-    // Insert the dismiss form after the actions row
-    actionsRow.insertAdjacentHTML('afterend', html.buildDismissFormHTML());
+    // Insert the dismiss form after the actions row.
+    // Use a detached element to avoid AMO security warnings
+    // about insertAdjacentHTML on connected elements.
+    // buildDismissFormHTML returns a fully static string (no user input).
+    var wrapper = document.createElement('div');
+    wrapper.innerHTML = html.buildDismissFormHTML();
+    var dismissEl = wrapper.firstElementChild;
+    if (dismissEl) {
+      actionsRow.parentNode.insertBefore(dismissEl, actionsRow.nextSibling);
+    }
     // Scroll the dismiss form into view
     var form = state.el.querySelector('.lens-dismiss');
     if (form) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -5832,7 +6807,19 @@ return match;
     var showPrimer = (onboardStatus === 'pending' || onboardStatus === 'failed');
     // The HTML builder reads opts.showPrimer
     var renderOpts = showPrimer ? Object.assign({}, opts, { showPrimer: true }) : opts;
-    state.el.innerHTML = html.buildBannerHTML(events, renderOpts);
+    // Set banner content. Use a detached element to avoid AMO
+    // security warnings about innerHTML on connected elements.
+    // buildBannerHTML returns HTML with all dynamic content escaped via escapeHtml().
+    // Clear existing children first — onInput calls show() twice (sync regex, then
+    // async regex+ML), and each call should replace, not accumulate, banner content.
+    while (state.el.firstChild) {
+      state.el.removeChild(state.el.firstChild);
+    }
+    var wrapper = document.createElement('div');
+    wrapper.innerHTML = html.buildBannerHTML(events, renderOpts);
+    while (wrapper.firstChild) {
+      state.el.appendChild(wrapper.firstChild);
+    }
     // If we showed the primer, write the flag immediately so
     // the next banner doesn't show it. (We don't wait for the
     // user to click × first; the primer is more like a "splash"
@@ -6084,6 +7071,162 @@ return match;
   if (typeof globalThis !== 'undefined' && globalThis.__lensConstants) module.__lensConstants = globalThis.__lensConstants;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+// === src/policy.js ===
+// SPDX-License-Identifier: Apache-2.0
+// =========================================================================
+// AegisGate Lens — Business Policy Enforcement (Phase 4a, Lens Business
+// plan Phase 3)
+// =========================================================================
+//
+// Admin-defined detection policy, delivered via MDM managed config
+// (GPO/Intune/JAMF), ACTIVE ONLY when a valid Lens Business entitlement
+// is present (the background service worker writes the active policy
+// into storage; consumer users never have one).
+//
+//   customBlockPatterns: [{name, regex, severity?}] — pre-scan: text
+//       matching a custom pattern produces a synthetic block event
+//       (e.g. internal project codenames).
+//   customAllowPatterns: [regex] — post-scan: events whose matched value
+//       matches an allow pattern are suppressed (e.g. test-env tokens).
+//   blockedCategories: [category] — post-scan: always keep these
+//       categories (forced detection even if the facet is disabled).
+//   facetsEnabled: {pii: true, ...} — post-scan: events on disabled
+//       facets are suppressed (unless blockedCategories forces them).
+//
+// No UI. Admins configure via policy JSON. The popup shows "policy
+// active" indirectly through enforced behavior.
+// =========================================================================
+
+var POLICY = (function () {
+  'use strict';
+
+  var state = {
+    active: false,
+    facetsEnabled: null,      // {facetId: bool} or null
+    blockedCategories: [],     // always-keep categories
+    allowedCategories: [],     // suppressed categories
+    customBlockPatterns: [],   // [{name, regex, severity}]
+    customAllowPatterns: []    // [regex strings]
+  };
+
+  function storageGet(key) {
+    return new Promise(function (resolve) {
+      try {
+        chrome.storage.local.get(key, function (items) {
+          resolve((items && items[key]) || null);
+        });
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  // init: load the active policy snapshot written by the background SW.
+  function init() {
+    return storageGet('aegisgate_lens_policy').then(function (p) {
+      if (!p || p.active !== true) {
+        state.active = false;
+        return false;
+      }
+      state.active = true;
+      state.facetsEnabled = p.facetsEnabled || null;
+      state.blockedCategories = p.blockedCategories || [];
+      state.allowedCategories = p.allowedCategories || [];
+      state.customBlockPatterns = p.customBlockPatterns || [];
+      state.customAllowPatterns = p.customAllowPatterns || [];
+      return true;
+    });
+  }
+
+  function safeTest(regexStr, text, flags) {
+    try {
+      return new RegExp(regexStr, flags || 'i').test(text);
+    } catch (e) {
+      return false; // a bad admin pattern must never break detection
+    }
+  }
+
+  // preScan: custom block patterns against raw text. Returns a synthetic
+  // event (facet "policy") or null.
+  function preScan(text) {
+    if (!state.active || !state.customBlockPatterns.length || !text) return null;
+    for (var i = 0; i < state.customBlockPatterns.length; i++) {
+      var rule = state.customBlockPatterns[i];
+      if (rule && rule.regex && safeTest(rule.regex, text)) {
+        return {
+          facet: 'policy',
+          category: 'custom_block_' + (rule.name || 'rule' + i),
+          severity: rule.severity || 'high',
+          value: '',
+          count: 1
+        };
+      }
+    }
+    return null;
+  }
+
+  // filterEvents: post-scan filtering of detection events.
+  function filterEvents(events, text) {
+    if (!state.active || !events || !events.length) return events || [];
+    var out = [];
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+
+      // Forced categories always survive.
+      var forced = state.blockedCategories.indexOf(ev.category) !== -1;
+
+      // Suppressed categories are dropped (unless forced).
+      if (!forced && state.allowedCategories.indexOf(ev.category) !== -1) {
+        continue;
+      }
+
+      // Facet gating (unless forced).
+      if (!forced && state.facetsEnabled &&
+          state.facetsEnabled.hasOwnProperty(ev.facet) &&
+          state.facetsEnabled[ev.facet] === false) {
+        continue;
+      }
+
+      // Custom allow patterns: suppress events whose matched value
+      // matches an admin allow-listed pattern.
+      if (!forced && state.customAllowPatterns.length && ev.value) {
+        var allowed = false;
+        for (var j = 0; j < state.customAllowPatterns.length; j++) {
+          if (safeTest(state.customAllowPatterns[j], ev.value)) {
+            allowed = true;
+            break;
+          }
+        }
+        if (allowed) continue;
+      }
+
+      out.push(ev);
+    }
+    return out;
+  }
+
+  function isActive() { return state.active; }
+
+  return {
+    init: init,
+    preScan: preScan,
+    filterEvents: filterEvents,
+    isActive: isActive,
+    // test hooks
+    _setState: function (p) {
+      state.active = p.active === true;
+      state.facetsEnabled = p.facetsEnabled || null;
+      state.blockedCategories = p.blockedCategories || [];
+      state.allowedCategories = p.allowedCategories || [];
+      state.customBlockPatterns = p.customBlockPatterns || [];
+      state.customAllowPatterns = p.customAllowPatterns || [];
+    },
+    _getState: function () { return state; }
+  };
+})();
+
+if (typeof self !== 'undefined') { self.__lensPolicy = POLICY; }
+if (typeof globalThis !== 'undefined') { globalThis.__lensPolicy = POLICY; }
+if (typeof module !== 'undefined' && module.exports) { module.exports = POLICY; }
+
 // === src/content.js ===
 // AegisGate Lens — content.js
 // Injected into AI provider pages (10 hosts per manifest.json).
@@ -6131,6 +7274,9 @@ return match;
                   (typeof globalThis !== 'undefined' && globalThis.__lensSelectors) ||
                   null;
 
+  var POLICY = (typeof self !== 'undefined' && self.__lensPolicy) ||
+               (typeof globalThis !== 'undefined' && globalThis.__lensPolicy) || null;
+
   var dispatcher = (typeof self !== 'undefined' && self.__lensDispatcher) ||
                    (typeof globalThis !== 'undefined' && globalThis.__lensDispatcher) ||
                    null;
@@ -6170,15 +7316,30 @@ return match;
 
   // The onDetect callback. Called by prompt-detect when detections
   // change. Shows the brand-matched banner above the input.
-  function onDetect(events, text) {
+  // L-5 fix: Made async to properly await dismiss checks before showing banner.
+  async function onDetect(events, text) {
     try {
-      // Expose lastDetections on window.__lens_cs for diagnostics,
-      // testing (headless smoke test), and the popup's "what was
-      // detected" panel. This is the bridge between prompt-detect's
-      // internal state and the test harness / popup UI.
+      // Lens Business policy enforcement (Phase 4a): admin-defined
+      // pre-scan blocks and post-scan filters. No-op for consumers
+      // (no active policy is ever written without an entitlement).
+      if (POLICY && POLICY.isActive()) {
+        var synth = POLICY.preScan(text);
+        if (synth) {
+          events = (events || []).concat([synth]);
+        }
+        events = POLICY.filterEvents(events, text);
+        if (!events.length) {
+          if (bannerUI) bannerUI.hide();
+          return;
+        }
+      }
+      // L-1 fix: Don't expose raw prompt text on window.__lens_cs.
+      // Store only the masked detections and metadata for diagnostics.
+      // The full text is kept in a module-level closure, not a global.
       if (window.__lens_cs) {
         window.__lens_cs.lastDetections = events || [];
-        window.__lens_cs.lastText = text || '';
+        // Don't expose raw prompt text — only whether text was present.
+        window.__lens_cs.lastTextLength = text ? text.length : 0;
         window.__lens_cs.lastDetectedAt = Date.now();
       }
       if (!events || events.length === 0) {
@@ -6189,21 +7350,20 @@ return match;
         log.warn('onDetect: bannerUI not available; cannot show banner');
         return;
       }
-      // Check if any event is currently dismissed (24h scope)
-      // If all events are dismissed, hide the banner
-      if (dismiss) {
+      // L-5 fix: Properly await the dismiss check before deciding to show the banner.
+      // Previously the async .then() callbacks ran AFTER bannerUI.show(), making the
+      // dismiss check a no-op. Now we return early if all events are dismissed.
+      if (dismiss && state.domainHash) {
         var allDismissed = true;
         for (var i = 0; i < events.length; i++) {
           var ev = events[i];
-          if (!state.domainHash) break;  // not yet known
-          dismiss.isDismissed(state.domainHash, ev.category, ev.category + '_v1')
-            .then(function (entry) {
-              if (!entry) allDismissed = false;
-            });
+          var entry = await dismiss.isDismissed(state.domainHash, ev.category, ev.category + '_v1');
+          if (!entry) { allDismissed = false; break; }
         }
-        // NOTE: the isDismissed check is async; for simplicity we
-        // show the banner regardless. The banner's dismiss action
-        // (× button) will record the dismissal for next time.
+        if (allDismissed) {
+          if (bannerUI) bannerUI.hide();
+          return;
+        }
       }
       bannerUI.show(events, {
         input: selectors && state.provider ? selectors.findInput(state.provider) : null,
@@ -6364,7 +7524,10 @@ return match;
         }
         // For diagnostic purposes, also log the first report
         if (payload && payload.reports && payload.reports[0]) {
-          log.info('FP report payload: ' + JSON.stringify(payload.reports[0]));
+          // L-2 fix: Gate FP report logging behind debug flag (was always logged).
+          if (typeof globalThis !== 'undefined' && globalThis.__lensDebug) {
+            log.info('FP report payload: ' + JSON.stringify(payload.reports[0]));
+          }
         }
       }
     } catch (err) {
@@ -6433,21 +7596,20 @@ return match;
     }
   }
 
-  // Run init
+  // M-2 fix: Kill switch MUST be checked BEFORE init() runs.
+  // Previously init() was called or scheduled before the kill switch
+  // check, making it completely non-functional.
+  if (typeof globalThis !== 'undefined' && globalThis.__lensDisabled === true) {
+    log.warn('content: __lensDisabled is true; exiting without initializing');
+    return; // exits the IIFE — before any init or listener registration
+  }
+
+  // Run init (only if kill switch is not active)
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
-
-  // Kill switch: if globalThis.__lensDisabled is true, exit immediately.
-// This is a critical-bug mitigation: push a v0.2.0 with this set to
-// true to disable Lens in production within 24 hours, then roll out
-// the real fix in v0.2.1. See the ops runbook for the full procedure.
-if (typeof globalThis !== 'undefined' && globalThis.__lensDisabled === true) {
-  log.warn('content: __lensDisabled is true; exiting without initializing');
-  return; // exits the IIFE
-}
 
 // Test-only hook: expose the init function so the headless smoke
   // test runner can re-init prompt-detect between test cases (the

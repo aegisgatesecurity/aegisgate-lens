@@ -30,7 +30,10 @@ export class MockStorage {
         if (this._data[keys[i]] !== undefined) result[keys[i]] = this._data[keys[i]];
       }
     } else if (typeof keys === 'string') {
-      if (this._data[keys] !== undefined) result[keys] = this._data[keys[i]];
+      // v0.8.0 coverage (Cluster A): fixed a latent index bug —
+      // the string-key branch read this._data[keys[i]] with i
+      // undefined, always storing undefined.
+      if (this._data[keys] !== undefined) result[keys] = this._data[keys];
     } else {
       // Object (defaults)
       Object.assign(result, this._data);
@@ -152,6 +155,38 @@ export class MockTabs {
 }
 
 // ============================================================
+// MockScripting: chrome.scripting shim (dynamic content-script
+// injection from the SW's tabs.onUpdated handler)
+// ============================================================
+export class MockScripting {
+  constructor() {
+    this.calls = [];
+    this.failWith = null;      // set to an Error to make executeScript reject
+  }
+  executeScript(opts) {
+    this.calls.push(opts);
+    if (this.failWith) return Promise.reject(this.failWith);
+    return Promise.resolve([{ result: undefined }]);
+  }
+}
+
+// ============================================================
+// MockAction: chrome.action shim (openPopup from the SW)
+// ============================================================
+export class MockAction {
+  constructor() {
+    this.calls = 0;
+    this.mode = 'ok';          // 'ok' | 'reject' | 'throw-sync'
+  }
+  openPopup() {
+    this.calls++;
+    if (this.mode === 'reject') return Promise.reject(new Error('openPopup requires a user gesture'));
+    if (this.mode === 'throw-sync') throw new Error('openPopup not available');
+    return Promise.resolve();
+  }
+}
+
+// ============================================================
 // MockChrome: the top-level chrome.* shim
 // ============================================================
 export class MockChrome {
@@ -159,6 +194,10 @@ export class MockChrome {
     this.storage = { local: new MockStorage(), managed: new MockManagedStorage() };
     this.runtime = new MockRuntime();
     this.tabs = new MockTabs();
+    // v0.8.0 coverage (Cluster A): background.js's tab-injection and
+    // openPopup paths exercise these two namespaces.
+    this.scripting = new MockScripting();
+    this.action = new MockAction();
   }
 }
 

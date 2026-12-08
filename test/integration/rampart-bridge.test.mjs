@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { installMockChrome, resetMockChrome } from '../helpers/mock-chrome.js';
+import { loadModule } from '../helpers/load-module.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const LENS_ROOT = join(__dirname, '..', '..');
@@ -118,10 +119,12 @@ async function loadRampartBridge() {
   if (globalThis.__aegisgateRampartBridge) {
     delete globalThis.__aegisgateRampartBridge;
   }
-  const src = readFileSync(join(LENS_ROOT, 'src', 'rampart-bridge.js'), 'utf8');
-  // eslint-disable-next-line no-eval
-  (0, eval)(src);
-  return globalThis.__aegisgateRampartBridge;
+  // v0.8.0 coverage (Cluster A): load via the shared load-module
+  // helper (vm.runInThisContext with the real file path) instead of
+  // (0, eval). Behavior is identical (same IIFE, same globals), but
+  // node --test coverage now attributes the executed lines to
+  // src/rampart-bridge.js instead of an anonymous eval blob.
+  return loadModule('src/rampart-bridge.js', '__aegisgateRampartBridge');
 }
 
 // ============================================================

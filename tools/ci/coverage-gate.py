@@ -45,7 +45,12 @@ import os
 # (domain_hash, char-normalizer, schema, detectors/index,
 # attack_patterns, policy, entitlement all >= 90%) → honest aggregate
 # rose 73.64% → 79.73%; floor ratcheted 73 → 79.
-COVERAGE_FLOOR = 79  # percent — ratchet; 90 is the target
+# Cluster A batch (2026-12-08): service-worker/backend files covered
+# (background.js, ioc-pull.js, rampart-bridge.js, util/logger.js all
+# >= 90% via sw-lifecycle / sensor-modules-edge / logger-error-paths
+# tests + coverage-visible integration loaders) → honest aggregate rose
+# 79.73% → 87.07%; floor ratcheted 79 → 87.
+COVERAGE_FLOOR = 87  # percent — ratchet; 90 is the target
 
 # ======================================================================
 # BROWSER-ONLY SHIM EXCLUSIONS (documented; NO functional code here)

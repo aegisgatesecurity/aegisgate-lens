@@ -81,7 +81,14 @@
       PONG: 'PONG',
       ACK: 'ACK',
       ERROR: 'ERROR',
-      OPT_IN_STATE: 'OPT_IN_STATE'
+      OPT_IN_STATE: 'OPT_IN_STATE',
+      // Cluster A (2026-12-08): these two types were missing from the
+      // inlined copy while the router dispatched on them, so the popup's
+      // EXPORT_AUDIT / BUSINESS_STATE messages always fell through to
+      // "unknown type" and the Lens Business handlers were unreachable.
+      // Found by test/unit/sw-lifecycle.test.mjs.
+      EXPORT_AUDIT: 'EXPORT_AUDIT',
+      BUSINESS_STATE: 'BUSINESS_STATE'
     },
     isValidEnvelope: function (msg) {
       if (msg === null || typeof msg !== 'object') return false;
@@ -439,8 +446,13 @@
   // privacy-sanitized by the content pipeline (16-hex domain hash).
   function forwardLensSignal(p) {
     getBackend().then(function (backend) {
-      getBearerToken().then(function (token) {
-        fetch(backend.replace(/\/$/, '') + '/api/v1/lens-signals', {
+      // Cluster A (2026-12-08): return the inner chain so a fetch
+      // failure rejects THIS promise and is handled by the .catch
+      // below. Previously the chain was dropped on the floor,
+      // producing an unhandled rejection in the SW instead of the
+      // intended silent fallback. Found by sw-lifecycle tests.
+      return getBearerToken().then(function (token) {
+        return fetch(backend.replace(/\/$/, '') + '/api/v1/lens-signals', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

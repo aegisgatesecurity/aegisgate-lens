@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { installMockChrome, resetMockChrome } from '../helpers/mock-chrome.js';
+import { loadModule } from '../helpers/load-module.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const LENS_ROOT = join(__dirname, '..', '..');
@@ -122,10 +123,12 @@ async function loadIOCPull() {
   if (globalThis.__aegisgateIOCPull) {
     delete globalThis.__aegisgateIOCPull;
   }
-  const src = readFileSync(join(LENS_ROOT, 'src', 'ioc-pull.js'), 'utf8');
-  // eslint-disable-next-line no-eval
-  (0, eval)(src);
-  return globalThis.__aegisgateIOCPull;
+  // v0.8.0 coverage (Cluster A): load via the shared load-module
+  // helper (vm.runInThisContext with the real file path) instead of
+  // (0, eval). Behavior is identical (same IIFE, same globals), but
+  // node --test coverage now attributes the executed lines to
+  // src/ioc-pull.js instead of an anonymous eval blob.
+  return loadModule('src/ioc-pull.js', '__aegisgateIOCPull');
 }
 
 // NOTE: every init() passes autoStart:false so the pull loop's
