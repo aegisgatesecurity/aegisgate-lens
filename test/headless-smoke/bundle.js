@@ -5998,21 +5998,31 @@ return match;
       if (typeof chrome === 'undefined' || !chrome.storage ||
           !getStorageArea()) return false;
       return new Promise(function (resolve) {
-        getStorageArea().remove([STORAGE_KEY], function () {
-          if (chrome.runtime && chrome.runtime.lastError) {
-            var err = chrome.runtime.lastError.message;
-            if (err.includes('Extension context invalidated')) {
-              log.warn('storage remove failed: Extension context invalidated (extension reloaded)');
-              resolve(false);
-            } else {
-              log.warn('storage remove failed: ' + err);
-              resolve(false);
+        try {
+          getStorageArea().remove([STORAGE_KEY], function () {
+            if (chrome.runtime && chrome.runtime.lastError) {
+              var err = chrome.runtime.lastError.message;
+              if (err.includes('Extension context invalidated')) {
+                log.warn('storage remove failed: Extension context invalidated (extension reloaded)');
+                resolve(false);
+              } else {
+                log.warn('storage remove failed: ' + err);
+                resolve(false);
+              }
+              return;
             }
-            return;
-          }
-          log.info('cleared all dismissals');
-          resolve(true);
-        });
+            log.info('cleared all dismissals');
+            resolve(true);
+          });
+        } catch (e2) {
+          // Cluster B bug fix (v0.8.0): a synchronous throw inside the
+          // promise executor REJECTED the returned promise, breaking
+          // this module's own "never reject — resolve(false) on hard
+          // errors" doctrine (an unhandled rejection would crash the
+          // popup's "Reset dismissals" button). Contain it here.
+          log.warn('clearAll() remove threw: ' + (e2 && e2.message));
+          resolve(false);
+        }
       });
     } catch (err) {
       if (err.message && err.message.includes('Extension context invalidated')) {
@@ -6529,7 +6539,16 @@ return match;
               onboardedFlagCache = 'failed';
               return;
             }
-            onboardedFlagCache = (result && result[KEY]) ? 'done' : 'pending';
+            // Cluster B bug fix (v0.8.0): the async read can resolve
+            // AFTER show() already rendered the primer, wrote the
+            // ONBOARDED flag, and cached 'done'. The stale read used
+            // to blindly overwrite 'done' with 'pending', making the
+            // primer re-appear on the SECOND banner too (cosmetic
+            // race found by the Cluster B DOM tests). Only populate
+            // the cache if it is still unset.
+            if (onboardedFlagCache === null) {
+              onboardedFlagCache = (result && result[KEY]) ? 'done' : 'pending';
+            }
           } catch (e) { onboardedFlagCache = 'failed'; }
         });
       } catch (e) { onboardedFlagCache = 'failed'; }
@@ -6961,6 +6980,18 @@ return match;
 
 (function (global) {
   'use strict';
+
+  // Cluster B bug fix (v0.8.0): injectStyles()'s catch block called
+  // log.warn(...), but this file never declared `log` — so any
+  // injectStyles failure (e.g. a CSP-restricted page where
+  // document.createElement throws) crashed the content script with
+  // an unhandled ReferenceError from the error handler itself.
+  // Same logger-or-console fallback every other module uses.
+  var log = (typeof self !== 'undefined' && self.__lensLogger) ||
+            (typeof globalThis !== 'undefined' && globalThis.__lensLogger) ||
+            { info: function(m){ try { console.log('[AegisGate Lens] ' + m); } catch (e) {} },
+              warn: function(m){ try { console.warn('[AegisGate Lens] ' + m); } catch (e) {} },
+              error: function(m,e){ try { console.error('[AegisGate Lens] ' + m, e); } catch (e) {} } };
 
   // -------------------------------------------------------------------------
   // Read sub-files from globalThis. They are loaded BEFORE this
@@ -7561,6 +7592,14 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = POLICY; 
       var hostname = (window.location && window.location.hostname) || '';
       domainHash.computeDomainHash(hostname).then(function (hash) {
         state.domainHash = hash;
+        // Cluster B bug fix (v0.8.0): state.provider was NEVER
+        // assigned, so onDetect always passed input:null to the
+        // banner and redactInput() always early-returned with
+        // "no input element available" — the banner's redact
+        // ("Edit manually") action was a silent no-op in production.
+        // Identify the provider here (same helper prompt-detect.js
+        // uses) so both call sites can find the live input.
+        state.provider = selectors ? selectors.identifyProvider() : null;
         // Expose the content script state on window
         window.__lens_cs = {
           loadedAt: Date.now(),

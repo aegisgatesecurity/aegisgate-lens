@@ -254,21 +254,31 @@
       if (typeof chrome === 'undefined' || !chrome.storage ||
           !getStorageArea()) return false;
       return new Promise(function (resolve) {
-        getStorageArea().remove([STORAGE_KEY], function () {
-          if (chrome.runtime && chrome.runtime.lastError) {
-            var err = chrome.runtime.lastError.message;
-            if (err.includes('Extension context invalidated')) {
-              log.warn('storage remove failed: Extension context invalidated (extension reloaded)');
-              resolve(false);
-            } else {
-              log.warn('storage remove failed: ' + err);
-              resolve(false);
+        try {
+          getStorageArea().remove([STORAGE_KEY], function () {
+            if (chrome.runtime && chrome.runtime.lastError) {
+              var err = chrome.runtime.lastError.message;
+              if (err.includes('Extension context invalidated')) {
+                log.warn('storage remove failed: Extension context invalidated (extension reloaded)');
+                resolve(false);
+              } else {
+                log.warn('storage remove failed: ' + err);
+                resolve(false);
+              }
+              return;
             }
-            return;
-          }
-          log.info('cleared all dismissals');
-          resolve(true);
-        });
+            log.info('cleared all dismissals');
+            resolve(true);
+          });
+        } catch (e2) {
+          // Cluster B bug fix (v0.8.0): a synchronous throw inside the
+          // promise executor REJECTED the returned promise, breaking
+          // this module's own "never reject — resolve(false) on hard
+          // errors" doctrine (an unhandled rejection would crash the
+          // popup's "Reset dismissals" button). Contain it here.
+          log.warn('clearAll() remove threw: ' + (e2 && e2.message));
+          resolve(false);
+        }
       });
     } catch (err) {
       if (err.message && err.message.includes('Extension context invalidated')) {

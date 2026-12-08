@@ -331,6 +331,14 @@
       var hostname = (window.location && window.location.hostname) || '';
       domainHash.computeDomainHash(hostname).then(function (hash) {
         state.domainHash = hash;
+        // Cluster B bug fix (v0.8.0): state.provider was NEVER
+        // assigned, so onDetect always passed input:null to the
+        // banner and redactInput() always early-returned with
+        // "no input element available" — the banner's redact
+        // ("Edit manually") action was a silent no-op in production.
+        // Identify the provider here (same helper prompt-detect.js
+        // uses) so both call sites can find the live input.
+        state.provider = selectors ? selectors.identifyProvider() : null;
         // Expose the content script state on window
         window.__lens_cs = {
           loadedAt: Date.now(),

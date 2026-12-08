@@ -35,6 +35,18 @@
 (function (global) {
   'use strict';
 
+  // Cluster B bug fix (v0.8.0): injectStyles()'s catch block called
+  // log.warn(...), but this file never declared `log` — so any
+  // injectStyles failure (e.g. a CSP-restricted page where
+  // document.createElement throws) crashed the content script with
+  // an unhandled ReferenceError from the error handler itself.
+  // Same logger-or-console fallback every other module uses.
+  var log = (typeof self !== 'undefined' && self.__lensLogger) ||
+            (typeof globalThis !== 'undefined' && globalThis.__lensLogger) ||
+            { info: function(m){ try { console.log('[AegisGate Lens] ' + m); } catch (e) {} },
+              warn: function(m){ try { console.warn('[AegisGate Lens] ' + m); } catch (e) {} },
+              error: function(m,e){ try { console.error('[AegisGate Lens] ' + m, e); } catch (e) {} } };
+
   // -------------------------------------------------------------------------
   // Read sub-files from globalThis. They are loaded BEFORE this
   // aggregator in the content_scripts.js order (see src/bootstrap.js).

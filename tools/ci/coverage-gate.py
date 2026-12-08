@@ -50,7 +50,16 @@ import os
 # >= 90% via sw-lifecycle / sensor-modules-edge / logger-error-paths
 # tests + coverage-visible integration loaders) → honest aggregate rose
 # 79.73% → 87.07%; floor ratcheted 79 → 87.
-COVERAGE_FLOOR = 87  # percent — ratchet; 90 is the target
+# Cluster B batch (2026-12-08, FINAL): the DOM/banner lifecycle files
+# (popup.js, content.js, prompt-detect-dom/lifecycle.js, welcome.js,
+# banner-ui-lifecycle.js, bootstrap.js, dismiss.js, prompt-detect.js,
+# selectors.js) all >= 97% via the shared mock-dom stub in
+# test/helpers/mock-dom.js (real HTML parsing, capture/bubble event
+# dispatch, MutationObserver fake, storage.onChanged) — every file in
+# the tree is now >= 90%; honest aggregate 87.07% → 98.93%; floor
+# ratcheted 87 → 98. The 90% universal floor target is MET for every
+# file; the end-state floor of 90 is now enforced with margin.
+COVERAGE_FLOOR = 98  # percent — ratchet; the 90 target is met
 
 # ======================================================================
 # BROWSER-ONLY SHIM EXCLUSIONS (documented; NO functional code here)

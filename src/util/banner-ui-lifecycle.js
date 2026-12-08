@@ -107,7 +107,16 @@
               onboardedFlagCache = 'failed';
               return;
             }
-            onboardedFlagCache = (result && result[KEY]) ? 'done' : 'pending';
+            // Cluster B bug fix (v0.8.0): the async read can resolve
+            // AFTER show() already rendered the primer, wrote the
+            // ONBOARDED flag, and cached 'done'. The stale read used
+            // to blindly overwrite 'done' with 'pending', making the
+            // primer re-appear on the SECOND banner too (cosmetic
+            // race found by the Cluster B DOM tests). Only populate
+            // the cache if it is still unset.
+            if (onboardedFlagCache === null) {
+              onboardedFlagCache = (result && result[KEY]) ? 'done' : 'pending';
+            }
           } catch (e) { onboardedFlagCache = 'failed'; }
         });
       } catch (e) { onboardedFlagCache = 'failed'; }
