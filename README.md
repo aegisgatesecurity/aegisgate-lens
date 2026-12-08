@@ -1,3 +1,5 @@
+<div align="center">
+
 # 🛡️ AegisGate Lens
 
 **Privacy-first browser extension that warns you before you hit send.**
@@ -5,6 +7,9 @@
 *A free browser extension that catches your Social Security number, passwords, API keys, and prompt-injection attacks before they reach an AI company — 100% on-device, zero data leaves your browser.*
 
 100% on-device · Zero data leaves your browser · Free · Forever
+
+[![GitHub stars](https://img.shields.io/github/stars/aegisgatesecurity/aegisgate-lens?style=flat&logo=github&label=Star&color=FFD700&labelColor=181717&logoColor=FFD700)](https://github.com/aegisgatesecurity/aegisgate-lens)
+**Found AegisGate useful? [Star the repo](https://github.com/aegisgatesecurity/aegisgate-lens) ⭐ — it helps other teams discover AI security tooling.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Install on Chrome Web Store](https://img.shields.io/badge/Install-CWS-4285F4?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip)
@@ -21,12 +26,27 @@
 [![Security Policy](https://img.shields.io/badge/security-RFC%209116-blue.svg)](./SECURITY.md)
 [![Patent Pending](https://img.shields.io/badge/IP-Patent_Pending-8B5CF6?logo=uspto)](https://github.com/aegisgatesecurity/aegisgate-lens#ip-notice)
 [![Published Research](https://img.shields.io/badge/Research-SSRN_Published-003399?logo=elsevier)](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7652138)
+[![AegisGate Security on AI Lounge](https://lounge.ai/api/badge/jcolvin1056)](https://lounge.ai/@jcolvin1056)
 
 [Install](#installation) · [How It Works](#how-it-works) · [Detection](#what-it-detects) · [Privacy](./docs/SECURITY.md) · [Releases](https://github.com/aegisgatesecurity/aegisgate-lens/releases)
+
+</div>
+
+> **We follow [GitHub's recommended security practices](https://securitylab.github.com/resources/five-easy-steps-to-secure-your-open-source-project/) for open source projects.** CodeQL scanning · Secret scanning with push protection · Dependabot alerts & security updates · Protected branches · RFC 9116 security policy · [Report a vulnerability →](./SECURITY.md)
 
 > **ML detection was withdrawn org-wide on 2026-11-23** ([docs/ML-WITHDRAWN.md](./docs/ML-WITHDRAWN.md)). Lens is deterministic-only: every finding comes from a named, inspectable regex pattern.
 
 ---
+
+> **⚡ Building AI apps with Copilot, Cursor, or Claude Code?** [AegisGate Rampart](https://github.com/aegisgatesecurity/aegisgate-rampart) is our free local proxy that intercepts AI API calls in real-time — for developers who need protection before production. [Download Rampart →](https://github.com/aegisgatesecurity/aegisgate-rampart/releases/tag/v0.11.0)
+
+> **🏢 Securing an organization, not just one dev box?** [AegisGate Platform](https://github.com/aegisgatesecurity/aegisgate-platform) is our enterprise AI security gateway — HTTP, MCP, A2A, and ACP traffic, 630 unified detection patterns (Platform canonical 573), 31 compliance frameworks, and SIEM export. [Explore Platform →](https://github.com/aegisgatesecurity/aegisgate-platform)
+
+---
+
+## What is AegisGate Lens?
+
+AegisGate Lens is a **privacy-first browser extension** that scans what you type into AI chat sites — ChatGPT, Claude, Gemini, and 10 providers total — and warns you before a Social Security number, password, or API key leaves your browser. 100% on-device, zero telemetry by default.
 
 ## Why AegisGate Lens?
 
@@ -229,7 +249,7 @@ Run them with `node --test test/unit/` — no dependencies to install.
 
 ## For Enterprise Teams
 
-AegisGate Lens is the consumer-facing layer. The same team builds [AegisGate Platform](https://github.com/aegisgatesecurity/aegisgate-platform) — the server-side gateway with 626 unified detection patterns (Platform canonical 523), central policy, team-wide analytics, MCP/A2A/ACP protection, 30+ compliance frameworks, and SIEM export.
+AegisGate Lens is the consumer-facing layer. The same team builds [AegisGate Platform](https://github.com/aegisgatesecurity/aegisgate-platform) — the server-side gateway with 630 unified detection patterns (Platform canonical 573), central policy, team-wide analytics, MCP/A2A/ACP protection, 30+ compliance frameworks, and SIEM export.
 
 | Use case | Recommendation |
 |----------|----------------|
@@ -245,22 +265,20 @@ AegisGate Lens is the consumer-facing layer. The same team builds [AegisGate Pla
 - **Mastodon**: [https://mastodon.social/@aegisgate](https://mastodon.social/@aegisgate)
 - **Email**: [support@aegisgatesecurity.io](mailto:support@aegisgatesecurity.io)
 
-## License
+## Open-Source License
 
-Apache 2.0 for source code — see [LICENSE](./LICENSE) for the full text.
+AegisGate Lens is **open-source software** released under the Apache 2.0 license. All features are free to use, self-host, and modify. Enterprise support, compliance module mappings, and custom integrations are available by contacting sales@aegisgatesecurity.io.
 
-## Contributing
+| Edition | License | Features |
+|---------|---------|----------|
+| **Community** | Apache 2.0 | Browser extension, 329 regex patterns, 10 AI providers, 100% on-device detection |
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md).
-
----
-
-## IP Notice
+### IP Notice
 
 AegisGate's core technologies are patent pending with the USPTO (Provisional App. Nos. 64/153,573–64/153,577, filed September 12, 2026; 64/174,824, filed October 12, 2026; and 64/180,722, filed October 20, 2026; and 64/184,057, filed October 26, 2026). Source code is © 2024-2026 AegisGate Security, LLC. Licensed under Apache 2.0.
 
----
+## Roadmap-Adjacent Notes
 
-[🌐 AegisGate Security](https://aegisgatesecurity.io) · [💬 Discord](https://discord.gg/cvJ4QcY9B) · [✉️ support@aegisgatesecurity.io](mailto:support@aegisgatesecurity.io) · [𝕏 @aegisgate](https://x.com/aegisgate) · [📱 Telegram](https://t.me/+imsWrOY4QpcxYzIx) · [🐘 @aegisgate@mastodon.social](https://mastodon.social/@aegisgate)
-
-Made with 🖤 by AegisGate Security developers to secure the AI attack surface.
+- **Store status:** v0.8.0 is live on the [Chrome Web Store](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip) and [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/).
+- **Pattern growth is corpus-first:** new patterns land only with benign-corpus adjudication, in step with the AegisGate family.
+- **Detection stays deterministic.** ML was withdrawn org-wide 2026-11-23 — no model is bundled, loaded, or executed.
