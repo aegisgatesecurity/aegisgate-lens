@@ -54,6 +54,20 @@ function buildText(targetSize) {
 
 // Run the benchmark for one size
 function benchmarkSize(text, iterations, patterns) {
+    // Warmup (Cluster A follow-up, 2026-12-08): compile every regex and
+    // let V8 reach steady state BEFORE measuring. Without this, the
+    // first-measured size (100 chars) absorbed the one-time compilation
+    // cost of all 300+ extracted patterns and reported p99 ~20-35ms
+    // while every LARGER input measured sub-millisecond — a physical
+    // impossibility in steady state and pure warmup artifact. The
+    // artifact was previously hidden because the committed bundle.js
+    // was stale (129 patterns); the Cluster A rebuild brought the
+    // bundle up to date (306 patterns) and exposed it.
+    for (let w = 0; w < 25; w++) {
+        for (const re of patterns) {
+            re.test(text);
+        }
+    }
     const latencies = [];
     for (let i = 0; i < iterations; i++) {
         const start = process.hrtime.bigint();
