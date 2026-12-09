@@ -507,6 +507,10 @@ var ENTITLEMENT = (function () {
     isUnlocked: isUnlocked,
     hasFeature: hasFeature,
     init: init,
+    // P7 telemetry: public feature-detect accessor — the IOC pull
+    // reports the WebCrypto ML-DSA capability so the platform can
+    // watch the PQ-verify ratio (see ioc-pull.js).
+    supportsMLDSA: supportsMLDSA,
     // test hooks
     _buildPayload: buildPayload,
     _derToRaw: derToRaw,

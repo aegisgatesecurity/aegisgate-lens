@@ -23,6 +23,21 @@
 (function () {
   'use strict';
 
+  // lensMldsaCapability: the WebCrypto ML-DSA feature-detect result
+  // (true/false), or null when unavailable (entitlement module not
+  // loaded, crypto.subtle absent, probe error). Never rejects.
+  function lensMldsaCapability() {
+    try {
+      var g = (typeof globalThis !== 'undefined')
+        ? globalThis : (typeof self !== 'undefined' ? self : null);
+      var ent = g && g.__aegisgateEntitlement;
+      if (ent && typeof ent.supportsMLDSA === 'function') {
+        return ent.supportsMLDSA().catch(function () { return null; });
+      }
+    } catch (e) { /* fall through: capability unknown */ }
+    return Promise.resolve(null);
+  }
+
   var IOC_PULL = {
     // Default endpoints
     platformEndpoint: null, // Set by user (e.g., "https://platform.example.com:9091")
@@ -111,7 +126,18 @@
         var controller = new AbortController();
         var timeoutId = setTimeout(function () { controller.abort(); }, 10000);
 
-        fetch(url, { method: 'GET', headers: headers, signal: controller.signal })
+        // P7 telemetry: report the WebCrypto ML-DSA feature-detect
+        // result on every pull (X-Aegisgate-Lens-Mldsa: 1|0). The
+        // platform counts it into /api/v1/pqc/stats — the PQ-verify
+        // ratio watched before the entitlement ECDSA leg is dropped
+        // (design doc §4.2). Capability probing never blocks or fails
+        // the pull: unknown => header absent (not counted).
+        lensMldsaCapability().then(function (mldsaSupported) {
+          if (mldsaSupported !== null) {
+            headers['X-Aegisgate-Lens-Mldsa'] = mldsaSupported ? '1' : '0';
+          }
+          return fetch(url, { method: 'GET', headers: headers, signal: controller.signal });
+        })
           .then(function (response) {
             clearTimeout(timeoutId);
             if (response.status === 304) {
