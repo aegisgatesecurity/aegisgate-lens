@@ -31,7 +31,27 @@
 //     publicKeySec1 field — the private half is deliberately not shipped).
 //
 // Values are base64 (std encoding) SEC1 uncompressed points (0x04 || X ||
-// Y, 65 bytes), matching ioc.PublicKeyToSEC1 output.
+// Y, 65 bytes), matching ioc.PublicKeyToSEC1 output — EXCEPT the ML-DSA
+// entries (PQC Phase 6, 2026-12-09), whose value is the raw FIPS-204
+// ML-DSA public-key encoding (1952 bytes for ML-DSA-65) that WebCrypto
+// importKey('raw', ..., {name:'ML-DSA-65'}) consumes (Chrome 155+).
+//
+// PQC Phase 6 entries (2026-12-09, surface 6):
+//   - k-88e5325edd3eba15 (ecdsa-p256): the fixture/CI ECDSA signing key of
+//     the Phase 6 cross-language fixture set — the committed, deliberately
+//     test-only Platform keyring
+//     (consolidated/aegisgate-platform/pkg/entitlement/testdata/
+//     phase6-fixture-keyring.json). It dual-signs the Go-generated
+//     fixture attestations (pkg/entitlement fixture_gen_pqc_test.go)
+//     that the JS verifier proves byte-compatible.
+//   - ML-DSA-65-16c3fcad5324d329 (ml-dsa-65): the ML-DSA-65 PQ leg key,
+//     deterministically reconstructed from the recorded pqcsign ceremony
+//     seed (seed hex lives with the Platform fixture generator; the
+//     private half is never shipped with Lens). keyId follows the
+//     Platform pqcsign SuggestKeyID convention ("<alg>-<16 hex of
+//     sha256(pub)>"). This is the key the Platform dual-signs entitlement
+//     attestations with when AEGISGATE_LENS_PQC_SEED is configured
+//     (cmd/aegisgate-platform lens_ioc_api.go, Phase 6).
 // =========================================================================
 
 var ENTITLEMENT_KEYSET = (function () {
@@ -47,6 +67,16 @@ var ENTITLEMENT_KEYSET = (function () {
     'k-1933adb7765a5689': Object.freeze({
       algorithm: 'ecdsa-p256',
       value: 'BBVP9K2AZqOpqU+4jW/fYYwJYDG2CueaDbJoqvfOmHveZKqrGxLKPsglAzyMtOdJWpKeBA3LEtTzV6g5tcNleb4='
+    }),
+    // Phase 6 fixture/CI ECDSA key (see provenance above).
+    'k-88e5325edd3eba15': Object.freeze({
+      algorithm: 'ecdsa-p256',
+      value: 'BNYFtZ7Iqviae95vRLv39+E01Di9C/KPBBTD+P07RDNcVwYzMniMEY9zvAsEcCXwjIEjDX9OSvjlOoFjPZuPNEA='
+    }),
+    // Phase 6 ML-DSA-65 PQ leg key (see provenance above).
+    'ML-DSA-65-16c3fcad5324d329': Object.freeze({
+      algorithm: 'ml-dsa-65',
+      value: '+joEgiHLyKo7bq5A4IkL0bYg2S0Wd4z/4A1YMRdeebSSmc/qBmZyTzJDE1hL+L/0qmu11Lo8b+lEFhXHUUAZEviBP4s0yzQfFY5Wj7cttm70k35eSBkkVJSWVxDtSKZGRkhsjj2SxztArmJM4sLZMPKnYZ6tG/8pDib9vbbudzsH8xZA6gpEfRh/hWyrSEN+L4OAHQ0oC0GWHoUV/SakMmIqiLxjRCAqMOcGvCxt+J24WG2yHm9opWWF6hZfmfJA1tGGkH9Jjtbi0izECu8njT4QBnLlI+0sfamfMa87WXAzZBZBgHp9vE37J6juHG2iqkNJLWBo1kSUDa3FDuU7/B3XegZnYe/LLwvvVIqv3lZ4JVhqG7xT9tkGQR+ZuQg2gzwzN/WvF2U1IxG9yjbZK62xEifD15u+SIQ2FFQs+Ugfsq9PHU2uz8xPrqlbNlNUvKPF4NbxbSDGb2Ps1lMU016pvRMyGtyAwxkwVI97/1ZqmrMtjFTi5pVptcPgoW5cxgPTvX/1qUVR5Y91E5/diAPrz+SpJOczi9AGzkOLTLJanBLrwGFFenemi6E7cE0Y2YDVdNm3YzuHS7mTkPG0pAgwzNEWxLBGQjo7OmvOJh22ZCtzHGUqnDC9RpAcNkquKEB9RI2Mfqs134j6Cnmt5WrCJ0uOyrBEuLNZrIJr2l7KapdvD0QRZ1/OrJ9M6p+mE2QtX7udtBYNIxkBZMfJWjcK2QezQVxV+qSUD2pWnDl8N/47qOjikgxzgxpTfijZE+18MkT4dVTdJqInXy/tzyLLHKLXu2QBBWahNuo1rWaRRsX0mofsMslJNaHWEp6qtI9Ew1BhrSKJr0Kg32//CIZKcb8NVpchty31DwrSE4LYmVXqGIocrKJfAlJu0W1fu6B3OKBqpQ7e/JxRYsgtD9IzmO+siWYVR13TV/+J9y24ZSPFoSy4BpzQ10Em2U3Piohg+LS06yk9wEQSkaOLTX8g5biLn6nPhugaiOAJIMMp2tXSDTNLTqPjtEafgz7o7VenEz3k9fJWD8NTDSzrNv/1nAfMLlAhXJ+JzgsqEX1IGyu/alF7I0GRVJwGuQzcj+8B/bKXugjT2lMPAQ1VdSptC2f84KMUmtMcGTKRIHiD45uPmgxSbQHRzXurOW6vSJca7Hh3tUwE8iE8TMU6+p/RWdu42unfUn6CFxqjY0rSds55FNlTgMwd9AuvTQoJGrFJOHp6mz4ADYXSIwSRXoPLZQU2W6xKMwFfxxrEjXSmkkc4xASC4qbj72AQCdxoZEO8PVxLT3XIWlNjfp3vqx5RSVOjdIqm33KqjmCLJuzDobtnkHmf7ibiwlMa9hWg1uSEueph8NElQBN/RrlkxSisdNlrc6As+wxp/ovi+BWDF4LIEA8T6IIHSiO82g+5FtS+AZlLFUcrduULCOZ24T5/U6RVYyy7nH7gv4T6BIEr2ajtQ1Vo7CRJfsVLTmMBw12yUlCGpBXlaWjaOo3r8uXEXE5EsoNpGS/3LeG1NTk42Fp851TfZElbv+1W6Hf9HuvIu+evrrNHttarqzGtkflXqmDKYJ+BNSOR8g67m0giBeI3C7JtH4tPNpSyLawKBDjy40FXVENue8XeG3VGP4g4GCk9MnXB7bTdlEUx+AhS3lRs34s28Qez6WqogMvvG9tX6dwMxw5C39RG9JvjhoMt8WvgfEhFJBiVV/XKmmj9BTOMosyppHP+LNMOruZA/FR7aqmNHyBfSqyseJi+VZ0Bd4FOvZbI4/vph7EY7g7jp+/2sOExAUiSKnRKxsn5JEtxaw/cFg4fef9i27LdenAwAMsGtJY9eF6m4B6Rhrgh+mFH1b2WHosk/WKWr4lxO18IjloJFZ46FDL2H/c/E1LkrvPU29QPbAU+AMh5kpp+82qTqSIO1He+Tz63Ng6qeCXjb+SZoRLVTOFd4wC462jDbcXuYoEQOZtPKfl/8hk+zH372ZwmyRDTTzNLEa8OED0F4dbj0UpB2NSmgwpfFLyJHYeTTW9lTGT7WeT6Xsc5nESMVzkYSDgXwifw1l/kXnf8vkFBN7BgBNeIDJY0QfphvpN6J711gJjVM1bD6k1f11I62VjUCtYEz6E+9a9utuE5tyRLpF3PSFcB+3MoI7X70kj4mSGjzQnS7krPs5Bw0l0W4evSpALUK1D8ky2YxDvb1e1tBYG1/MJsIh/UOzcUf9OBbYwzu7TvBn+jqMOFIanmEU2sAXHToomfXov0gmmbcn+Crp8iHyuKwTyGYGOW9QV9X1zZsYOKsKYnwqXwUhZkrH1u/HPIhIOPIxE/O1tDrr+/2pn4cLAN/JnKCdC+yasIlzCb9dKHetfdPL0uKqRMjkO3iol5XsT/z3jRI4mwsE5L5eeo7qwwZFFCEP5Ap6wMz+0vWZVK9bRWuMniewRvZvYbpkAaboJ0Via2qsQCnM+JtHQWEixkAXzdYMW3lDEqFnvhdXaVibAWFL2Q6sBfrUAymePGuo6m/Vc4qAlYJ0VxEcmtXergXg5LLlX5Ji2sIb0bjYInsVcjNgZnOUEbPd1/LywQSwI374ZDFJf3yC/vvZezdT/ixOrt1TT+s+PvWan8B6tCWCDwKW0='
     })
   });
 

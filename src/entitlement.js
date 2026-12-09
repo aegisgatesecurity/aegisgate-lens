@@ -71,8 +71,46 @@ var ENTITLEMENT = (function () {
       keyId: att.publicKey.keyId,
       value: att.publicKey.value
     };
+    // Phase 6 (PQC surface 6): the envelope rides inside the payload
+    // (Go marshals it between publicKey and signature; the parsed
+    // wire object re-serializes byte-identically — key order is
+    // preserved by JSON.parse and all values are plain strings).
+    if (att.pqcEnvelope) {
+      obj.pqcEnvelope = att.pqcEnvelope;
+    }
     obj.signature = { algorithm: '', keyId: '', value: '' };
     return goEscape(JSON.stringify(obj));
+  }
+
+  // buildPQCPayload: the bytes the pqcsign envelope covers — the
+  // attestation with BOTH the signature and the envelope omitted
+  // (mirrors Go EntitlementAttestation.PQCPayload; byte-identity is
+  // proven by the Phase 6 cross-language fixture loop).
+  function buildPQCPayload(att) {
+    var bare = {};
+    for (var k in att) {
+      if (Object.prototype.hasOwnProperty.call(att, k) &&
+          k !== 'signature' && k !== 'pqcEnvelope') {
+        bare[k] = att[k];
+      }
+    }
+    bare.signature = { algorithm: '', keyId: '', value: '' };
+    return goEscape(JSON.stringify(bare));
+  }
+
+  // envelopeSignedBytes: the deterministic pqcsign envelope core
+  // (Go pqcsign.Envelope.SignedBytes = json.Marshal of
+  // {v, payloadHash, iat, exp?}). Every leg's signature covers these
+  // bytes. iat/exp are reused VERBATIM from the wire (they are Go
+  // time.Time marshal products), so byte-equality with Go holds.
+  function envelopeSignedBytes(env) {
+    var out = '{"v":' + JSON.stringify(env.v) +
+      ',"payloadHash":' + JSON.stringify(env.payloadHash) +
+      ',"iat":' + JSON.stringify(env.iat);
+    if (env.exp) {
+      out += ',"exp":' + JSON.stringify(env.exp);
+    }
+    return out + '}';
   }
 
   // --- DER (ASN.1 SEQUENCE of two INTEGERs) -> raw r||s (64 bytes) ---
@@ -157,6 +195,153 @@ var ENTITLEMENT = (function () {
               att.signature && att.signature.keyId && att.signature.value);
   }
 
+  // --- Phase 6 (PQC surface 6): pqcsign envelope verification ---
+
+  // supportsMLDSA: feature-detect WebCrypto ML-DSA (Chrome 155+
+  // stable). Cached: the probe generates a throwaway keypair once
+  // per session. Pre-155 browsers (our minimum_chrome_version is
+  // 116) reject the algorithm name -> false -> the verifier stays
+  // on the ECDSA leg (documented compat window, design doc §4.2).
+  // Tests inject a synchronous probe via _setMLDSAProbe.
+  var mldsaProbe = null; // cached Promise<boolean>
+  var testProbe = null;  // set only by _setMLDSAProbe (test hook)
+
+  function supportsMLDSA() {
+    if (testProbe) return Promise.resolve().then(testProbe);
+    if (!mldsaProbe) {
+      try {
+        mldsaProbe = crypto.subtle
+          .generateKey({ name: 'ML-DSA-65' }, false, ['verify'])
+          .then(function () { return true; })
+          .catch(function () { return false; });
+      } catch (e) {
+        mldsaProbe = Promise.resolve(false);
+      }
+    }
+    return mldsaProbe;
+  }
+
+  function bytesToHex(buf) {
+    var b = new Uint8Array(buf);
+    var out = '';
+    for (var i = 0; i < b.length; i++) {
+      out += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    }
+    return out;
+  }
+
+  // envelopeAnchorFor: resolve the anchor entry for one envelope leg.
+  // Fail-closed, keyId-matched against the SAME embedded keyset as
+  // the attestation leg:
+  //   - ML-DSA-65 legs must match an entry with algorithm 'ml-dsa-65'
+  //     AND the leg's keyId;
+  //   - ECDSA-P256 envelope legs must reuse the attestation's
+  //     publicKey keyId and match the anchor value byte-for-byte.
+  function envelopeAnchorFor(att, sig) {
+    var ks = getKeyset();
+    if (!ks || !ks.get) return null;
+    if (sig.alg === 'ML-DSA-65') {
+      var pq = ks.get(sig.keyId);
+      if (!pq || pq.algorithm !== 'ml-dsa-65' || !pq.value) return null;
+      return pq.value;
+    }
+    if (sig.alg === 'ECDSA-P256') {
+      if (sig.keyId !== att.publicKey.keyId) return null;
+      var ec = ks.get(sig.keyId);
+      if (!ec || ec.algorithm !== 'ecdsa-p256' || !ec.value) return null;
+      if (ec.value !== att.publicKey.value) return null;
+      return ec.value;
+    }
+    return null; // unknown algorithm: fail closed
+  }
+
+  function verifyOneLeg(alg, anchorB64, sigB64, msgBytes) {
+    var sigRaw, keyBytes;
+    try {
+      keyBytes = b64ToBytes(anchorB64);
+      sigRaw = b64ToBytes(sigB64);
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+    if (alg === 'ECDSA-P256') {
+      var raw = derToRaw(sigRaw);
+      if (!raw || keyBytes.length !== 65 || keyBytes[0] !== 0x04) {
+        return Promise.resolve(false);
+      }
+      return crypto.subtle
+        .importKey('raw', keyBytes, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+        .then(function (key) {
+          return crypto.subtle.verify(
+            { name: 'ECDSA', hash: { name: 'SHA-256' } }, key, raw, msgBytes);
+        })
+        .catch(function () { return false; });
+    }
+    // ML-DSA-65: raw FIPS-204 public key + raw signature (Chrome 155+).
+    return crypto.subtle
+      .importKey('raw', keyBytes, { name: 'ML-DSA-65' }, false, ['verify'])
+      .then(function (key) {
+        return crypto.subtle.verify({ name: 'ML-DSA-65' }, key, sigRaw, msgBytes);
+      })
+      .catch(function () { return false; });
+  }
+
+  // verifyEnvelope: strict verification of the pqcsign dual-sign
+  // envelope (Phase 6). Fail-closed at every step:
+  //   - structural checks (v, payloadHash, non-empty sigs);
+  //   - sha256(PQC payload) MUST equal envelope.payloadHash;
+  //   - every leg must be anchored (envelopeAnchorFor) and verify
+  //     over the canonical envelope core bytes;
+  //   - on an ML-DSA-capable browser the PQ leg is REQUIRED (a
+  //     capable browser must not silently accept a downgraded
+  //     envelope); a non-capable browser skips the ML-DSA leg and
+  //     verifies the ECDSA leg — the documented compat window;
+  //   - at least one leg must verify.
+  function verifyEnvelope(att) {
+    var env = att.pqcEnvelope;
+    if (!env || env.v !== 2 || typeof env.payloadHash !== 'string' ||
+        !env.iat || !Array.isArray(env.sigs) || env.sigs.length === 0) {
+      return Promise.resolve(false);
+    }
+    var pqcPayload = new TextEncoder().encode(buildPQCPayload(att));
+    var msgBytes = new TextEncoder().encode(envelopeSignedBytes(env));
+    return crypto.subtle
+      .digest('SHA-256', pqcPayload)
+      .then(function (digest) {
+        if (bytesToHex(digest) !== env.payloadHash) return null; // hash mismatch
+        return supportsMLDSA();
+      })
+      .then(function (mldsaSupported) {
+        if (mldsaSupported === null) return false;
+        var checks = [];
+        var sawPQLeg = false;
+        var anyVerified = false;
+        for (var i = 0; i < env.sigs.length; i++) {
+          var sig = env.sigs[i];
+          if (sig.alg !== 'ML-DSA-65' && sig.alg !== 'ECDSA-P256') {
+            return false; // unknown algorithm: fail closed
+          }
+          var anchor = envelopeAnchorFor(att, sig);
+          if (!anchor) return false; // unknown keyId: fail closed
+          if (sig.alg === 'ML-DSA-65') {
+            sawPQLeg = true;
+            if (!mldsaSupported) continue; // compat window: PQ leg unverifiable pre-155
+          }
+          (function (s, a) {
+            checks.push(verifyOneLeg(s.alg, a, s.value, msgBytes).then(function (ok) {
+              if (ok) anyVerified = true;
+              return ok;
+            }));
+          })(sig, anchor);
+        }
+        return Promise.all(checks).then(function (results) {
+          if (!results.every(function (r) { return r; })) return false;
+          if (mldsaSupported && !sawPQLeg) return false; // capable browser, no PQ leg
+          return anyVerified;
+        });
+      })
+      .catch(function () { return false; });
+  }
+
   function withinValidity(att, nowMs) {
     var issued = Date.parse(att.issuedAt);
     var expires = Date.parse(att.expiresAt);
@@ -168,7 +353,11 @@ var ENTITLEMENT = (function () {
 
   // verifyAttestation: crypto verification only (signature over payload)
   // against the ANCHOR key from src/entitlement-keyset.js — never the
-  // payload-carried key. Returns Promise<boolean>.
+  // payload-carried key. Phase 6: a dual-signed attestation (one
+  // carrying a pqcsign envelope) additionally REQUIRES the envelope
+  // to verify (verifyEnvelope) — the envelope is covered by the
+  // attestation signature, so this is the anti-downgrade bind.
+  // Returns Promise<boolean>.
   function verifyAttestation(att) {
     if (!isWellFormed(att)) return Promise.resolve(false);
     var anchored = anchorFor(att);
@@ -199,6 +388,10 @@ var ENTITLEMENT = (function () {
           sigRaw,
           data
         );
+      })
+      .then(function (ok) {
+        if (!ok || !att.pqcEnvelope) return ok;
+        return verifyEnvelope(att); // PQ leg: required when present
       })
       .catch(function () { return false; });
   }
@@ -317,6 +510,11 @@ var ENTITLEMENT = (function () {
     // test hooks
     _buildPayload: buildPayload,
     _derToRaw: derToRaw,
+    _buildPQCPayload: buildPQCPayload,
+    _envelopeSignedBytes: envelopeSignedBytes,
+    _verifyEnvelope: verifyEnvelope,
+    _supportsMLDSA: supportsMLDSA,
+    _setMLDSAProbe: function (fn) { testProbe = fn; mldsaProbe = null; },
     _setKeyset: function (ks) { testKeyset = ks; },
     _getKeyset: function () { return getKeyset(); },
     _setState: function (att, verified, source) {

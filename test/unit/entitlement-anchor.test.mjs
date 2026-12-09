@@ -102,12 +102,21 @@ const baseShape = {
 
 test('anchor keyset pins the real Platform keyIds and keys', () => {
   const ks = require('../../src/entitlement-keyset.js');
-  assert.deepEqual(ks.keyIds().sort(),
-    ['k-1933adb7765a5689', 'k-e5411ec62f73dce7']);
+  // Phase 6 (PQC surface 6, 2026-12-09) added the fixture/CI ECDSA key
+  // (k-88e5325edd3eba15) and the ML-DSA-65 PQ leg anchor.
+  assert.deepEqual(ks.keyIds().sort(), [
+    'ML-DSA-65-16c3fcad5324d329',
+    'k-1933adb7765a5689',
+    'k-88e5325edd3eba15',
+    'k-e5411ec62f73dce7'
+  ]);
   assert.equal(ks.get('k-e5411ec62f73dce7').value,
     genuineAtt.publicKey.value,
     'anchor entry must equal the Platform keyring publicKeySec1 that signed the Go fixture');
   assert.equal(ks.get('k-e5411ec62f73dce7').algorithm, 'ecdsa-p256');
+  assert.equal(ks.get('ML-DSA-65-16c3fcad5324d329').algorithm, 'ml-dsa-65',
+    'Phase 6 PQ anchor entry must be an ML-DSA-65 raw public key');
+  assert.equal(ks.get('k-88e5325edd3eba15').algorithm, 'ecdsa-p256');
   assert.equal(ks.get('nope'), null, 'unanchored keyId resolves null');
   assert.equal(ks.get('__proto__'), null, 'prototype keys are not anchor entries');
   assert.throws(() => { 'use strict'; ks.newEntry = 1; },
