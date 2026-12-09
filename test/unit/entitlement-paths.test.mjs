@@ -16,6 +16,11 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+// The trust-anchor keyset must be loaded before the verifier runs
+// (src/entitlement.js reads globalThis.__aegisgateEntitlementKeyset
+// lazily at verification time).
+require('../../src/entitlement-keyset.js');
+
 if (!globalThis.crypto || !globalThis.crypto.subtle) {
   globalThis.crypto = require('node:crypto').webcrypto;
 }

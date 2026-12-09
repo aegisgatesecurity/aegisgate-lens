@@ -18,6 +18,15 @@
 // verbatim, HTML-escaped like Go's encoding/json) — proven against a
 // Go-generated fixture (test/unit/fixtures/entitlement-fixture.json).
 //
+// TRUST ANCHOR (Phase 0 fix, 2026-12-09): the key inside the payload is
+// NOT trusted. Verification is anchored to the hard-embedded keyset in
+// src/entitlement-keyset.js: an attestation is accepted only if its
+// publicKey.keyId is in the anchor AND the payload-carried key matches
+// the anchor entry byte-for-byte; the signature is then checked against
+// the ANCHOR key, never the payload key. Anything else (unknown keyId,
+// key mismatch, self-asserted key) is rejected — gracefully: Lens stays
+// in its unentitled state (consumer features unaffected).
+//
 // Business features degrade at expiresAt + 72h grace (ratified design).
 // Consumer users are unaffected: no managed config, no pull, no license.
 // =========================================================================
@@ -106,13 +115,46 @@ var ENTITLEMENT = (function () {
     return bytes;
   }
 
+  // --- Anchor lookup (src/entitlement-keyset.js) ---
+
+  // The embedded keyset module sets globalThis.__aegisgateEntitlementKeyset
+  // (browser SW / CommonJS). Read lazily per verification so load order with
+  // the verifier module never matters. Tests may inject via _setKeyset.
+  var testKeyset = null; // set only by _setKeyset (test hook)
+
+  function getKeyset() {
+    if (testKeyset) return testKeyset;
+    var g = (typeof globalThis !== 'undefined')
+      ? globalThis : (typeof self !== 'undefined' ? self : null);
+    return (g && g.__aegisgateEntitlementKeyset) || null;
+  }
+
+  // anchorFor: resolve the anchor entry an attestation claims. Returns
+  // the anchor value (base64 SEC1) or null when the attestation must be
+  // rejected on anchor grounds:
+  //   - keyId not anchored (self-asserted / unknown key)
+  //   - signature.keyId !== publicKey.keyId (envelope inconsistency)
+  //   - payload-carried key differs from the anchor entry (substitution)
+  //   - algorithm not ecdsa-p256
+  function anchorFor(att) {
+    var ks = getKeyset();
+    if (!ks) return null;
+    var entry = ks.get ? ks.get(att.publicKey.keyId) : ks[att.publicKey.keyId];
+    if (!entry || !entry.value) return null;
+    if (att.signature.keyId !== att.publicKey.keyId) return null;
+    if (att.publicKey.algorithm !== 'ecdsa-p256' ||
+        att.signature.algorithm !== 'ecdsa-p256') return null;
+    if (att.publicKey.value !== entry.value) return null;
+    return entry.value;
+  }
+
   // --- Verification ---
 
   function isWellFormed(att) {
     return !!(att && att.v === 1 && att.tenantId && att.tier &&
               att.issuedAt && att.expiresAt &&
-              att.publicKey && att.publicKey.value &&
-              att.signature && att.signature.value);
+              att.publicKey && att.publicKey.keyId && att.publicKey.value &&
+              att.signature && att.signature.keyId && att.signature.value);
   }
 
   function withinValidity(att, nowMs) {
@@ -124,10 +166,13 @@ var ENTITLEMENT = (function () {
     return true;
   }
 
-  // verifyAttestation: crypto verification only (signature over payload).
-  // Returns Promise<boolean>.
+  // verifyAttestation: crypto verification only (signature over payload)
+  // against the ANCHOR key from src/entitlement-keyset.js — never the
+  // payload-carried key. Returns Promise<boolean>.
   function verifyAttestation(att) {
     if (!isWellFormed(att)) return Promise.resolve(false);
+    var anchored = anchorFor(att);
+    if (!anchored) return Promise.resolve(false); // unknown/mismatched key
     var payload = buildPayload(att);
     var data = new TextEncoder().encode(payload);
     var sigRaw;
@@ -139,7 +184,7 @@ var ENTITLEMENT = (function () {
     if (!sigRaw) return Promise.resolve(false);
     var pubBytes;
     try {
-      pubBytes = b64ToBytes(att.publicKey.value);
+      pubBytes = b64ToBytes(anchored); // ANCHOR key bytes
     } catch (e) {
       return Promise.resolve(false);
     }
@@ -232,15 +277,30 @@ var ENTITLEMENT = (function () {
     return false;
   }
 
-  // init: restore cached entitlement, then ingest the MDM licenseKey
+  // init: restore cached entitlement, re-verify it against the ANCHOR
+  // (a cached attestation was verified under the regime current at cache
+  // time; the anchor must confirm it now), then ingest the MDM licenseKey
   // bootstrap (if present). Returns whether business features are on.
   function init(managed) {
     return storageGet(STORAGE_KEY).then(function (cached) {
       if (cached) {
-        state.attestation = cached;
-        state.verified = true; // was verified before caching
-        state.source = 'cached';
+        return verifyAttestation(cached).then(function (ok) {
+          if (!ok) {
+            // Not anchor-verifiable anymore (rotated-out key or forged
+            // under the old self-asserted regime): drop it.
+            state.attestation = null;
+            state.verified = false;
+            state.source = null;
+            return null;
+          }
+          state.attestation = cached;
+          state.verified = true;
+          state.source = 'cached';
+          return cached;
+        });
       }
+      return null;
+    }).then(function () {
       if (managed && managed.licenseKey) {
         return ingestWire(managed.licenseKey, 'managed');
       }
@@ -257,6 +317,8 @@ var ENTITLEMENT = (function () {
     // test hooks
     _buildPayload: buildPayload,
     _derToRaw: derToRaw,
+    _setKeyset: function (ks) { testKeyset = ks; },
+    _getKeyset: function () { return getKeyset(); },
     _setState: function (att, verified, source) {
       state.attestation = att; state.verified = verified; state.source = source;
     },

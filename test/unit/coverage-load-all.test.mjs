@@ -65,6 +65,7 @@ const EXPECTED_GLOBALS = {
   'src/detectors/ml/threat-detector-js.js': '__lensThreatDetector',
   'src/detectors/regex/ot-protocols.js': '__lensOT_protocols',
   'src/entitlement.js': '__aegisgateEntitlement',
+  'src/entitlement-keyset.js': '__aegisgateEntitlementKeyset',
   'src/policy.js': '__lensPolicy',
   'src/privacy/domain_hash.js': '__lensDomainHash',
   'src/privacy/schema.js': '__lensSchema',

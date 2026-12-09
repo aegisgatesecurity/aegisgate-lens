@@ -23,6 +23,7 @@
   "background": {
     "service_worker": "src/background.js",
     "scripts": [
+      "src/entitlement-keyset.js",
       "src/ioc-pull.js",
       "src/rampart-bridge.js",
       "src/entitlement.js",

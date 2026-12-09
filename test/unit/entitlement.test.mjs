@@ -15,6 +15,11 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const atobFn = (b64) => Buffer.from(b64, 'base64').toString('binary');
 
+// The trust-anchor keyset must be loaded before the verifier runs
+// (src/entitlement.js reads globalThis.__aegisgateEntitlementKeyset
+// lazily at verification time).
+require('../../src/entitlement-keyset.js');
+
 // Node has atob globally since 16; ensure it for older runners.
 if (typeof globalThis.atob !== 'function') globalThis.atob = atobFn;
 

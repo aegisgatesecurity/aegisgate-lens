@@ -14,14 +14,14 @@
     "expiresAt": "2026-12-03T12:00:00Z",
     "publicKey": {
       "algorithm": "ecdsa-p256",
-      "keyId": "k-986a1341ce861e61",
-      "value": "BMxO4mp3AdRLx07mfnRt4Q7PaaLb8Vcrb4r5cMoolYSjeFJYHsrtqIGlR+uyjAdB4O/S6NRIF8+tSKGlVTidttE="
+      "keyId": "k-e5411ec62f73dce7",
+      "value": "BGOsxGnA0uc9+0yqnEd+WM9APLkSOvx9vHOJvGI3VKvQY5PZcLqx7gZpub/VO/YmuvmrvVx7umEAA9IH8HOliJc="
     },
     "signature": {
       "algorithm": "ecdsa-p256",
-      "keyId": "k-986a1341ce861e61",
-      "value": "MEQCIHCtNaptoL6zL4Uyw/Ab8soAif9ikzGg5vWQ3oNItkEhAiByYR0zeDqxbxmHuhzYyasJmjym9Imz7U9gPW5wNOqN1A=="
+      "keyId": "k-e5411ec62f73dce7",
+      "value": "MEUCIQCCtSZRugmqIod5mSfvEbJN76F8Ng6DxdR/NEzJ5/8MCgIgP5MepVoxYjRyLMRaGOa78D+fNmYL4WdV6HvfaqzmAbY="
     }
   },
-  "payload": "{\"v\":1,\"serial\":\"fixture-serial-0001\",\"tenantId\":\"acme-corp\",\"seatId\":\"fleet\",\"tier\":\"business\",\"features\":[\"mdm\",\"audit_export\",\"policy_enforcement\"],\"issuedAt\":\"2026-11-26T12:00:00Z\",\"expiresAt\":\"2026-12-03T12:00:00Z\",\"publicKey\":{\"algorithm\":\"ecdsa-p256\",\"keyId\":\"k-986a1341ce861e61\",\"value\":\"BMxO4mp3AdRLx07mfnRt4Q7PaaLb8Vcrb4r5cMoolYSjeFJYHsrtqIGlR+uyjAdB4O/S6NRIF8+tSKGlVTidttE=\"},\"signature\":{\"algorithm\":\"\",\"keyId\":\"\",\"value\":\"\"}}"
+  "payload": "{\"v\":1,\"serial\":\"fixture-serial-0001\",\"tenantId\":\"acme-corp\",\"seatId\":\"fleet\",\"tier\":\"business\",\"features\":[\"mdm\",\"audit_export\",\"policy_enforcement\"],\"issuedAt\":\"2026-11-26T12:00:00Z\",\"expiresAt\":\"2026-12-03T12:00:00Z\",\"publicKey\":{\"algorithm\":\"ecdsa-p256\",\"keyId\":\"k-e5411ec62f73dce7\",\"value\":\"BGOsxGnA0uc9+0yqnEd+WM9APLkSOvx9vHOJvGI3VKvQY5PZcLqx7gZpub/VO/YmuvmrvVx7umEAA9IH8HOliJc=\"},\"signature\":{\"algorithm\":\"\",\"keyId\":\"\",\"value\":\"\"}}"
 }

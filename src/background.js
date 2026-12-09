@@ -36,7 +36,8 @@
   if (typeof importScripts === 'function' &&
       typeof self.__aegisgateIOCPull === 'undefined') {
     try {
-      importScripts('src/ioc-pull.js', 'src/rampart-bridge.js',
+      importScripts('src/entitlement-keyset.js', 'src/ioc-pull.js',
+                    'src/rampart-bridge.js',
                     'src/entitlement.js', 'src/policy.js');
       log.info('IOC Pull, Rampart Bridge, Entitlement + Policy loaded via importScripts');
     } catch (e) {
