@@ -25,8 +25,10 @@ def count_patterns_in_file(filepath):
         content = f.read()
     # Match pattern keys: indented identifier followed by ': {'
     # Exclude the wrapping 'patterns' or 'PATTERNS' object
-    # Include digits in key names (e.g., ot_dnp3_control_relay)
-    keys = re.findall(r'^\s{2,}([a-z0-9_]+):\s*\{', content, re.MULTILINE)
+    # Include digits AND uppercase in key names (e.g. ot_dnp3_control_relay,
+    # secret SlackToken/SlackTokenV2 use camelCase) — must match every key
+    # the engine registers at runtime (verified vs tools/ci/runtime-count-probe.js)
+    keys = re.findall(r'^\s{2,}([A-Za-z0-9_]+):\s*\{', content, re.MULTILINE)
     keys = [k for k in keys if k not in ('patterns', 'PATTERNS')]
     return len(keys)
 
@@ -53,6 +55,7 @@ def count_patterns(facet):
         'xss': 'source_xss.js',
         'compliance': 'compliance.js',
         'ot': 'ot-protocols.js',
+        'attack': 'attack_patterns.js',
     }
     if facet == 'pii':
         return count_pii_patterns()
@@ -95,6 +98,7 @@ def main():
         ('xss', 'XSS Patterns'),
         ('compliance', 'Compliance Patterns'),
         ('ot', 'OT/ICS Protocols'),
+        ('attack', 'Attack Patterns'),
     ]
 
     actual_total = 0
