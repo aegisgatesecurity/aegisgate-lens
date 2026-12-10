@@ -1,3 +1,14 @@
+## [0.9.0] - 2026-12-09 — Entitlement Trust Anchor, Post-Quantum ML-DSA, PQC Telemetry
+
+### Critical Fix: Entitlement Attestation Trust Anchor
+- Attestation verification was self-asserted (public key traveled inside the signed payload — anyone could forge an attestation with any key). Verification now anchors to an embedded frozen keyset (keyId-matched, fail-closed on unknown/mismatch); payload-carried keys are ignored. Forged attestations are rejected; existing unanchored attestations degrade gracefully to the unentitled state.
+
+### Post-Quantum: ML-DSA-65 Dual-Sign + WebCrypto Feature-Detect
+- Entitlement attestations now verify an ML-DSA-65 (FIPS-204) leg when the browser supports WebCrypto ML-DSA (Chrome 155+), with ECDSA fallback for older browsers. Cross-language (Go/JS) canonical-bytes verification proven with shared fixtures.
+
+### Telemetry
+- ML-DSA feature-detect reported on IOC pulls (never blocks or fails a pull) feeding the platform PQ-verify-ratio dashboard.
+
 ## [0.8.0] - 2026-11-27 — Platform Correlation, Business Tier, Audit Export
 
 > **v0.8.0** aligns Lens with AegisGate Platform v6.0.0: browser-side telemetry correlation (Phase 4a), the Lens Business entitlement/policy tier, and the exportable local audit ring.
