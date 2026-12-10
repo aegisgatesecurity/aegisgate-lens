@@ -14,7 +14,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Install on Chrome Web Store](https://img.shields.io/badge/Install-CWS-4285F4?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip)
 [![Firefox Add-on](https://img.shields.io/badge/Install-AMO-FF7139?logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/)
-[![Version](https://img.shields.io/badge/version-v0.8.0-brightgreen.svg)](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.8.0)
+[![Version](https://img.shields.io/badge/version-v0.9.0-brightgreen.svg)](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.9.0)
 [![Patterns](https://img.shields.io/badge/patterns-329%20regex-9cf.svg)](#what-it-detects)
 [![Providers](https://img.shields.io/badge/providers-10-blue.svg)](#supported-ai-providers)
 [![Chrome 116+](https://img.shields.io/badge/chrome-116%2B-yellow.svg)](https://developer.chrome.com/docs/extensions/mv3)
@@ -70,7 +70,7 @@ Every headline number below is anchored to a file in the repo or a tagged releas
 
 | Claim | Where the receipt lives |
 |-------|------------------------|
-| **v0.8.0** | [Tagged release](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.8.0); `manifest.json` version field |
+| **v0.9.0** | `manifest.json` version field (`"version": "0.9.0"`); `VERSION` file; [CHANGELOG.md](./CHANGELOG.md) |
 | **329 regex patterns** — PII 77 + Secrets 70 + XSS 12 + Compliance 96 + OT/ICS 9 + Attack 65 | `src/detectors/regex/` (one file per facet) |
 | **10 AI providers** | `manifest.json` content-script match list (10 hosts verified) |
 | **Zero external dependencies, zero WASM** | `docs/NO-EXTERNAL-DEPS.md` — no npm, no node_modules, no bundled libraries |
@@ -279,6 +279,7 @@ AegisGate's core technologies are patent pending with the USPTO (Provisional App
 
 ## Roadmap-Adjacent Notes
 
-- **Store status:** v0.8.0 is live on the [Chrome Web Store](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip) and [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/).
+- **Store status:** the v0.9.0 store package is built and verified (`dist/aegisgate-lens-v0.9.0.zip`, manifest-at-root v0.9.0); the [Chrome Web Store](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip) and [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/) listings roll to v0.9.0 as each store review completes.
+- **v0.9.0 security fix (Lens for Business entitlement):** attestation verification is no longer self-asserted — it is anchored to an embedded frozen keyset (`src/entitlement-keyset.js`): keyId-matched, payload keys ignored, fail-closed to the unentitled state on unknown/mismatch. Attestations also verify an ML-DSA-65 (FIPS-204) leg when the browser's WebCrypto supports it (Chrome 155+), with ECDSA P-256 fallback for older browsers. Consumer features are unaffected.
 - **Pattern growth is corpus-first:** new patterns land only with benign-corpus adjudication, in step with the AegisGate family.
 - **Detection stays deterministic.** ML was withdrawn org-wide 2026-11-23 — no model is bundled, loaded, or executed.

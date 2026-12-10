@@ -293,9 +293,9 @@
 <body>
   <div class="container">
     <div class="header">
-      <span class="tag" id="lens-version-tag">v0.8.0</span>
+      <span class="tag" id="lens-version-tag">v0.9.0</span>
       <h1>AegisGate Lens</h1>
-      <p class="subtitle">Privacy-first prompt safety. 262 regex patterns. Zero data leaves your browser.</p>
+      <p class="subtitle">Privacy-first prompt safety. 329 regex patterns. Zero data leaves your browser.</p>
     </div>
 
     <section>
@@ -307,7 +307,7 @@
           <p>SSNs, emails, phone numbers, credit cards, addresses, passport numbers, international IDs, crypto wallets, medical billing codes — with Luhn validation.</p>
         </div>
         <div class="feature-item">
-          <div class="count">68</div>
+          <div class="count">70</div>
           <h3>Secrets Patterns</h3>
           <p>AWS keys, GitHub tokens, GCP keys, Azure keys, OAuth tokens, private keys, database credentials — all validated.</p>
         </div>
@@ -341,12 +341,21 @@
     </div>
 
     <div class="card">
-      <h2>What's new in v0.8.0</h2>
+      <h2>What's new in v0.9.0</h2>
+      <ul>
+        <li><strong>Entitlement trust anchor (security fix)</strong> — Lens for Business attestation verification is anchored to an embedded frozen keyset: payload-carried keys are ignored, unknown/mismatched keyIds fail closed to the unentitled state. Forged (self-asserted) attestations are rejected.</li>
+        <li><strong>Post-quantum ML-DSA-65 dual-verify</strong> — attestations verify an ML-DSA-65 (FIPS-204) leg when the browser's WebCrypto supports it (Chrome 155+), with ECDSA P-256 fallback for older browsers.</li>
+        <li><strong>PQC telemetry</strong> — ML-DSA feature-detect result reported on IOC pulls (never blocks or fails a pull).</li>
+        <li><strong>ML detection remains withdrawn</strong> (since v0.7.1) — regex detection is the only detection layer</li>
+      </ul>
+    </div>
+
+    <div class="card upgrade" data-historical>
+      <h2>Historical: v0.8.0</h2>
       <ul>
         <li><strong>Platform telemetry correlation</strong> — browser-side security signals can forward to AegisGate Platform v6.0.0 (opt-in via the telemetry gate; no-op by default)</li>
         <li><strong>Lens Business tier</strong> — entitlement verification, enterprise policy engine (custom block/allow patterns, category policies via managed storage)</li>
         <li><strong>Local audit ring</strong> — bounded in-memory audit events with entitlement-gated export; no telemetry</li>
-        <li><strong>ML detection remains withdrawn</strong> (since v0.7.1) — regex detection is the only detection layer</li>
       </ul>
     </div>
 
