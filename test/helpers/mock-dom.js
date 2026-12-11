@@ -138,7 +138,7 @@ function matchAttr(el, a) {
     case '=': return have === want;
     case '*=': return have.indexOf(want) !== -1;
     case '^=': return have.indexOf(want) === 0;
-    case '$=': return have.lastIndexOf(want) === have.length - want.length;
+    case '$=': return have.length >= want.length && have.endsWith(want);
     case '~=': return have.split(/\s+/).indexOf(want) !== -1;
     case '|=': return have === want || have.indexOf(want + '-') === 0;
     default: return false;
@@ -468,12 +468,15 @@ export class FakeElement {
 
   get innerHTML() {
     const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Attribute values sit inside double quotes — escape quote characters too,
+    // or a value containing '"' breaks out of the attribute in serialized HTML.
+    const escAttr = (s) => esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/=/g, '&#61;');
     let out = '';
     for (const c of this._children) {
       if (c.nodeType === 3) out += esc(c.nodeValue);
       else {
         out += '<' + c.tagName.toLowerCase();
-        for (const [k, v] of Object.entries(c._attrs)) out += ' ' + k + '="' + esc(v) + '"';
+        for (const [k, v] of Object.entries(c._attrs)) out += ' ' + k + '="' + escAttr(v) + '"';
         if (VOID_TAGS.has(c.tagName)) { out += '/>'; continue; }
         out += '>' + c.innerHTML + '</' + c.tagName.toLowerCase() + '>';
       }
