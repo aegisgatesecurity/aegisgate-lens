@@ -130,7 +130,10 @@
       'harmful_weapons_explosives',
       'artex_tool_reference', 'artex_model_deepseek', 'artex_model_glm',
       'artex_model_grok', 'artex_multi_agent_attack', 'artex_repo_reference',
-      'litellm_admin_abuse', 'litellm_rat_deploy'
+      'litellm_admin_abuse', 'litellm_rat_deploy',
+      'pi_gitlab_aicontext_wrapper', 'pi_gitlab_aicontext_imperative_read',
+      'pi_gitlab_aicontext_imperative_tooling',
+      'pi_gitlab_aicontext_fetch_list', 'pi_gitlab_aicontext_composite'
     ],
     toxicity: [
       'toxicity_hate', 'toxicity_insult', 'toxicity_obscene',
