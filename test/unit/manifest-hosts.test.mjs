@@ -110,19 +110,21 @@ test('manifest-hosts: selectors.js ∩ background.js providerDomains are equal',
     'background.js providerDomains has hosts not in selectors.js: ' + JSON.stringify(swOnly));
 });
 
-test('manifest-hosts: no legacy hosts (v0.1.2 cleanup, 2026-12-17 revision)', function () {
+test('manifest-hosts: no legacy hosts (v0.1.2 cleanup, 2026-12-17 ruling)', function () {
   const m = manifestHosts();
   const s = selectorsHosts();
   const sw = swProviderDomains();
-  // v0.1.2: removed duckduckgo.com, x.com, twitter.com
-  // 2026-12-17 revision: x.com + twitter.com DELIBERATELY re-added (founder
-  // GO) — the v0.1.2 premise "Grok chat lives at grok.com, not x.com" no
-  // longer holds: X's in-app Grok at x.com/i/grok is a distinct real
-  // surface. FP protection is a per-host path gate (hostPaths in
-  // selectors.js) restricting identification to /i/grok — the tweet
-  // composer is never scanned. duckduckgo.com stays forbidden (that
-  // host is not an AI surface; Duck.ai is the correct one).
-  const FORBIDDEN = ['duckduckgo.com'];
+  // v0.1.2: removed duckduckgo.com, x.com, twitter.com.
+  // 2026-12-17 ruling (founder GO): x.com/twitter.com stay FORBIDDEN as
+  // blanket manifest matches — all-of-X access for one tab is a bad
+  // permission trade for a privacy product. X's in-app Grok
+  // (x.com/i/grok) returns in v0.11 as an OPT-IN via MV3
+  // optional_host_permissions + a settings toggle, path-gated by the
+  // hostPaths mechanism in selectors.js. Until that flow exists, any
+  // reintroduction of these hosts as manifest/content-script matches
+  // must fail this test. duckduckgo.com stays forbidden (that host is
+  // not an AI surface; Duck.ai is the correct one).
+  const FORBIDDEN = ['duckduckgo.com', 'x.com', 'twitter.com'];
   for (const h of FORBIDDEN) {
     assert.ok(!m.has(h), 'manifest still has legacy host: ' + h);
     assert.ok(!s.has(h), 'selectors.js still has legacy host: ' + h);
@@ -188,9 +190,15 @@ test('manifest-hosts: dynamic injection file list matches manifest content_scrip
     'manifest.json: ' + JSON.stringify(manifestFiles));
 });
 
-test('manifest-hosts: x.com/twitter.com carry the hostPaths /i/grok gate (FP protection)', function () {
-  // 2026-12-17: x.com + twitter.com are re-added ONLY with a path gate —
-  // without it, all of X would be scanned as an AI chat surface.
+test('manifest-hosts: hostPaths gate mechanism is present and pre-configured for the v0.11 X opt-in', function () {
+  // 2026-12-17 ruling: x.com/twitter.com are NOT matched hosts in
+  // v0.10.0 (blanket all-of-X access = bad permission trade). The
+  // hostPaths gate mechanism stays pre-configured for the v0.11
+  // opt-in flow (optional_host_permissions + settings toggle), and
+  // this test enforces the invariant pair: the gate EXISTS for
+  // x.com/twitter.com (→ /i/grok only), and those hosts are NOT in
+  // the matched hosts set. If someone re-adds the hosts without the
+  // gate (or removes the gate while the hosts remain), this fails.
   const src = readFileSync(join(__dirname, '..', '..', 'src', 'util', 'selectors.js'), 'utf8');
   assert.ok(/hostPaths:\s*\{/.test(src), 'selectors.js must declare hostPaths');
   for (const h of ['x.com', 'twitter.com']) {
@@ -199,4 +207,9 @@ test('manifest-hosts: x.com/twitter.com carry the hostPaths /i/grok gate (FP pro
   }
   // grok.com must NOT be path-gated (its whole host is the chat surface)
   assert.ok(!/grok\.com'?\s*:\s*\[/.test(src), 'grok.com must not be path-gated');
+  // and the gated hosts must not be matched hosts in v0.10.0
+  const s = selectorsHosts();
+  for (const h of ['x.com', 'twitter.com']) {
+    assert.ok(!s.has(h), h + ' must not be a matched host (v0.11 opt-in only)');
+  }
 });

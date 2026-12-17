@@ -1,3 +1,26 @@
+## [0.10.0] - 2026-12-17 — Phase 1 Provider Coverage: NotebookLM, Qwen, Kimi, Doubao
+
+> **v0.10.0** extends coverage beyond the Western top-7 for the first time: the high-PII NotebookLM surface plus three of the five Chinese mega-platforms, their mainland domains included. 14 providers, 25 host patterns. Detection engine unchanged: 334 regex patterns, 100% on-device, zero telemetry by default.
+
+### Added
+- **NotebookLM** (`notebooklm.google.com`, `notebook.google.com` — post-rebrand host included). Composer selectors **verified live via logged-in DevTools inspection**: plain Angular Material `textarea.query-box-input`, send control `nb-icon-button[data-testid="chat-submit-button"]`. This is the highest-PII document-pasting surface in the Western set.
+- **Qwen Chat** (`chat.qwen.ai`) — selectors live-verified (no login required). Mainland Tongyi hosts (`tongyi.aliyun.com`, `www.tongyi.com`) added from the in-region userscript harvest; their selectors are not separately verified (login wall) and are flagged for quarterly re-verification.
+- **Kimi** (`kimi.com`, `www.kimi.com`) — input and container selectors live-verified; mainland `kimi.moonshot.cn` added (majority of Kimi's real traffic), harvest-corroborated, flagged for re-verification.
+- **Doubao** (`www.doubao.com`) — **corroborated, not live-verified**: selectors multi-source-corroborated from independent in-region userscripts and a Doubao Playwright CLI (`#chat-input`, `.ql-editor[contenteditable]`, `data-testid="chat_input_send_button"`). Honest status: behind a China login/region wall we do not bypass; feedback from in-region users welcome.
+- **Selector verification discipline** — every provider entry now carries a verification-status comment (live-verified / corroborated / harvest-sourced) with dates and evidence.
+- **Community IOC feed live** — the shipped opt-in IOC pull (`ioc-pull.js`, unchanged extension code) now serves verified federated IOCs from `lens.aegisgatesecurity.io/api/v1/ioc/latest`: ECDSA-signature-checked, allow-listed keyIds only, SHA-256 fingerprints with no prompt text. Activated server-side; no store resubmission required.
+- **`hostPaths` path-gate mechanism** in provider identification — groundwork for v0.11.
+
+### Deliberately not added
+- **X's in-app Grok** (`x.com/i/grok`): a blanket all-of-X host grant is a bad permission trade for a privacy product. Planned as a v0.11 opt-in (MV3 `optional_host_permissions`, user-granted, path-gated to `/i/grok`). Guard tests enforce that x.com/twitter.com cannot return as blanket manifest matches.
+
+### Fixed
+- Pattern-count truth sweep: README now states **334** regex patterns (Compliance grew 96 → 101 with the GitLab ai-context batch; README was stale at 329).
+
+### Notes
+- All ML detection claims remain void (ML withdrawn 2026-11-23, v0.7.1). Regex is the only detection layer.
+- Suite: unit+e2e 943 pass / 0 fail / 15 pre-existing skips; integration 44/44.
+
 ## [0.9.0] - 2026-12-09 — Entitlement Trust Anchor, Post-Quantum ML-DSA, PQC Telemetry
 
 ### Critical Fix: Entitlement Attestation Trust Anchor

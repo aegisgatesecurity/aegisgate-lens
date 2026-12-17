@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AegisGate Lens",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Privacy-first prompt safety for AI tools. Detects PII, secrets, XSS, compliance, and adversarial prompts on-device. Apache 2.0.",
   "author": "AegisGate Security, LLC",
   "homepage_url": "https://aegisgatesecurity.io/lens",
@@ -58,9 +58,7 @@
         "https://kimi.com/*",
         "https://www.kimi.com/*",
         "https://kimi.moonshot.cn/*",
-        "https://www.doubao.com/*",
-        "https://x.com/*",
-        "https://twitter.com/*"
+        "https://www.doubao.com/*"
       ],
       "js": [
         "src/browser-compat.js",

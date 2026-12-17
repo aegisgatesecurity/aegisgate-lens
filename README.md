@@ -15,7 +15,7 @@
 [![Install on Chrome Web Store](https://img.shields.io/badge/Install-CWS-4285F4?logo=google-chrome&logoColor=white)](https://chromewebstore.google.com/detail/aegisgate-lens/lkioinepjpjfdhiggaomoafnhagfcjip)
 [![Firefox Add-on](https://img.shields.io/badge/Install-AMO-FF7139?logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/)
 [![Version](https://img.shields.io/badge/version-v0.9.0-brightgreen.svg)](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.9.0)
-[![Patterns](https://img.shields.io/badge/patterns-329%20regex-9cf.svg)](#what-it-detects)
+[![Patterns](https://img.shields.io/badge/patterns-334%20regex-9cf.svg)](#what-it-detects)
 [![Providers](https://img.shields.io/badge/providers-14-blue.svg)](#supported-ai-providers)
 [![Chrome 116+](https://img.shields.io/badge/chrome-116%2B-yellow.svg)](https://developer.chrome.com/docs/extensions/mv3)
 [![Firefox 142+](https://img.shields.io/badge/firefox-142%2B-FF7139?logo=firefox&logoColor=white)](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions)
@@ -57,8 +57,8 @@ Lens is the browser extension that catches it **before you hit send**.
 Think of it like a spellchecker for privacy — but instead of catching typos, it catches your Social Security number, credit card number, passwords, API keys, and other things you really don't want going to an AI company.
 
 - **100% on-device.** No prompt text, no URLs, no page content ever leaves your browser. Zero telemetry by default.
-- **329 regex patterns.** Sub-millisecond, synchronous detection on every keystroke (debounced 250ms).
-- **14 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok (incl. X in-app), DeepSeek, Meta AI, NotebookLM, Qwen (incl. Tongyi), Kimi (incl. mainland), Doubao.
+- **334 regex patterns.** Sub-millisecond, synchronous detection on every keystroke (debounced 250ms).
+- **14 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok, DeepSeek, Meta AI, NotebookLM, Qwen (incl. Tongyi), Kimi (incl. mainland), Doubao.
 - **Fail-visible.** Every detection is shown to you — you decide to cancel, edit, or proceed.
 - **Free. Forever.** Apache 2.0, no account required, no upsell gate.
 - **Rampart bridge (optional).** Relay detected threat signals to AegisGate Rampart's local proxy for cross-layer correlation with network-level detection. Air-gap compatible — no-op when not configured.
@@ -71,7 +71,7 @@ Every headline number below is anchored to a file in the repo or a tagged releas
 | Claim | Where the receipt lives |
 |-------|------------------------|
 | **v0.9.0** | `manifest.json` version field (`"version": "0.9.0"`); `VERSION` file; [CHANGELOG.md](./CHANGELOG.md) |
-| **329 regex patterns** — PII 77 + Secrets 70 + XSS 12 + Compliance 96 + OT/ICS 9 + Attack 65 | `src/detectors/regex/` (one file per facet) |
+| **334 regex patterns** — PII 77 + Secrets 70 + XSS 12 + Compliance 101 + OT/ICS 9 + Attack 65 | `src/detectors/regex/` (one file per facet) |
 | **14 AI providers** | `manifest.json` content-script match list (22 hosts) |
 | **Zero external dependencies, zero WASM** | `docs/NO-EXTERNAL-DEPS.md` — no npm, no node_modules, no bundled libraries |
 | **MV3 strict CSP** (`script-src 'self'`) | `manifest.json` |
@@ -128,7 +128,7 @@ The banner is **non-blocking** — it doesn't prevent you from sending. It just 
 ```mermaid
 flowchart LR
     User["👤 You type a prompt"] -->|"Keystroke<br/>(debounced 250ms)"| Lens["🛡️ Lens<br/>Content Script"]
-    Lens -->|"Regex facets<br/>(sync, ~0.3ms)"| Regex{"329 regex<br/>patterns"}
+    Lens -->|"Regex facets<br/>(sync, ~0.3ms)"| Regex{"334 regex<br/>patterns"}
 
     Regex -->|"PII detected"| PII["🔒 PII<br/>(77 patterns)"]
     Regex -->|"Secret detected"| Secret["🔑 Secrets<br/>(70 patterns)"]
@@ -155,16 +155,16 @@ Lens runs **6 regex detection facets** synchronously on every keystroke (debounc
 | **PII** | Email, phone, SSN, credit card (Luhn-validated), DOB, address, driver's license, passport, tax ID, bank account, IP address | `john.doe@example.com`, `4111-1111-1111-1111` | 77 |
 | **Secrets** | API keys (AWS, GitHub, OpenAI, Stripe, Slack), OAuth tokens, RSA private keys, database credentials | `ghp_abc123...`, `AKIA...`, `-----BEGIN RSA PRIVATE KEY-----` | 70 |
 | **XSS** | Cross-site scripting payloads | `<script>alert(1)</script>` | 12 |
-| **Compliance** | OWASP LLM Top 10, MITRE ATLAS, EU AI Act, NIST CSF, ISO 27001, CCPA, LGPD, PIPEDA, POPIA | "patient SSN:", "credit card:" | 96 |
+| **Compliance** | OWASP LLM Top 10, MITRE ATLAS, EU AI Act, NIST CSF, ISO 27001, CCPA, LGPD, PIPEDA, POPIA | "patient SSN:", "credit card:" | 101 |
 | **OT/ICS Protocols** | Modbus, DNP3, OPC-UA control manipulation | "Modbus function code 06..." | 9 |
 | **Attack Patterns** | Adversarial attack constructs: instruction override, obfuscation, exfiltration staging, and other known attack patterns | "ignore all previous instructions" | 65 |
-| **Total** | — | — | **329** |
+| **Total** | — | — | **334** |
 
 ## How It Works
 
 1. **Content script** is injected into each supported AI provider page (per the MV3 manifest)
 2. **On every keystroke** (debounced 250ms), the prompt value is read from the textarea
-3. **6 regex facets** run synchronously: PII (77), Secrets (70), XSS (12), Compliance (96), OT/ICS (9), Attack (65) = 329 patterns
+3. **6 regex facets** run synchronously: PII (77), Secrets (70), XSS (12), Compliance (101), OT/ICS (9), Attack (65) = 334 patterns
 4. **PostProcess** filters false positives: Luhn validation for credit cards, 4-4-4 CC pattern rejection, ID-label context check
 5. **Banner shows** with severity color (critical = red, high = orange, medium = yellow, low = blue)
 6. **User chooses**: Cancel / Edit & Resend / Send Anyway / Dismiss for 24h
@@ -251,9 +251,10 @@ Run them with `node --test test/unit/` — no dependencies to install.
 | Kimi | kimi.com, www.kimi.com, kimi.moonshot.cn |
 | Doubao | www.doubao.com |
 
-Grok additionally covers X's in-app Grok at x.com/i/grok (and
-twitter.com/i/grok). x.com itself is a large host; Lens only
-identifies the Grok tab on it — the rest of X is never scanned.
+X's in-app Grok (x.com/i/grok) is not covered in this release: a
+blanket all-of-X host grant is a bad permission trade for a privacy
+product. It is planned as an opt-in (user-granted, path-gated to
+/i/grok) in v0.11.
 
 ## For Enterprise Teams
 
@@ -279,7 +280,7 @@ AegisGate Lens is **open-source software** released under the Apache 2.0 license
 
 | Edition | License | Features |
 |---------|---------|----------|
-| **Community** | Apache 2.0 | Browser extension, 329 regex patterns, 14 AI providers, 100% on-device detection |
+| **Community** | Apache 2.0 | Browser extension, 334 regex patterns, 14 AI providers, 100% on-device detection |
 
 ### IP Notice
 

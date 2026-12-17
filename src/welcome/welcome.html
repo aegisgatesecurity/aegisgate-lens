@@ -293,7 +293,7 @@
 <body>
   <div class="container">
     <div class="header">
-      <span class="tag" id="lens-version-tag">v0.9.0</span>
+      <span class="tag" id="lens-version-tag">v0.10.0</span>
       <h1>AegisGate Lens</h1>
       <p class="subtitle">Privacy-first prompt safety. 334 regex patterns. Zero data leaves your browser.</p>
     </div>
@@ -346,7 +346,18 @@
     </div>
 
     <div class="card">
-      <h2>What's new in v0.9.0</h2>
+      <h2>What's new in v0.10.0</h2>
+      <ul>
+        <li><strong>Phase 1 provider coverage</strong> — NotebookLM (notebooklm.google.com, notebook.google.com), Qwen Chat (chat.qwen.ai), Kimi (kimi.com), Doubao (www.doubao.com): 14 providers total, the first Chinese mega-platforms alongside 100% of the Western top-7.</li>
+        <li><strong>Mainland domains</strong> — Kimi's China surface (kimi.moonshot.cn) and Qwen's mainland Tongyi hosts (tongyi.aliyun.com, www.tongyi.com).</li>
+        <li><strong>Community IOC feed live</strong> — the opt-in community IOC pull (unchanged extension code) now serves verified federated IOCs from the AegisGate edge: signature-checked, allow-listed keyIds only, fingerprint hashes with no prompt text.</li>
+        <li><strong>Selector honesty</strong> — every provider entry now carries a verification status: live-verified in the real DOM (ChatGPT, Claude, Gemini, Copilot, Duck.ai, Perplexity, Mistral, DeepSeek, Meta AI, Qwen, Kimi, NotebookLM) or multi-source-corroborated pending in-region confirmation (Doubao, Tongyi mainland).</li>
+        <li><strong>Same detection engine</strong> — 334 regex patterns, 100% on-device, zero telemetry by default; ML remains withdrawn.</li>
+      </ul>
+    </div>
+
+    <div class="card upgrade" data-historical>
+      <h2>Historical: v0.9.0</h2>
       <ul>
         <li><strong>Entitlement trust anchor (security fix)</strong> — Lens for Business attestation verification is anchored to an embedded frozen keyset: payload-carried keys are ignored, unknown/mismatched keyIds fail closed to the unentitled state. Forged (self-asserted) attestations are rejected.</li>
         <li><strong>Post-quantum ML-DSA-65 dual-verify</strong> — attestations verify an ML-DSA-65 (FIPS-204) leg when the browser's WebCrypto supports it (Chrome 155+), with ECDSA P-256 fallback for older browsers.</li>

@@ -105,17 +105,18 @@
     {
       id: 'grok',
       name: 'Grok',
-      hosts: ['grok.com', 'www.grok.com', 'x.com', 'twitter.com'],
+      hosts: ['grok.com', 'www.grok.com'],
       // Grok: textarea in the Grok composer area. grok.com is the
-      // dedicated chat surface (verified). x.com / twitter.com added
-      // 2026-12-17: X's in-app Grok lives at x.com/i/grok — a distinct
-      // surface the grok.com pattern never matched (confirmed by the
-      // userscript ecosystem, which targets x.com/i/grok separately).
-      // NOTE: matching x.com means the content script loads on ALL of
-      // X, not just the Grok tab — the hostPaths gate below restricts
-      // identification on x.com/twitter.com to /i/grok so the tweet
-      // composer is never treated as an AI prompt (FP source).
-      // grok.com / www.grok.com are unrestricted.
+      // covered surface (live-verified). X's in-app Grok (x.com/i/grok)
+      // is deliberately NOT matched as a blanket host: a full x.com
+      // grant is a bad permission trade for a privacy product (every
+      // user would grant all-of-X access for one tab). v0.11 plan:
+      // opt-in coverage via MV3 optional_host_permissions + a settings
+      // toggle requesting x.com at the user's click, path-gated by the
+      // hostPaths mechanism below. The hostPaths gate stays in place
+      // and is enforced by test — if x.com/twitter.com ever return to
+      // `hosts`, the manifest-hosts FORBIDDEN test fails until they
+      // are gated.
       hostPaths: {
         'x.com': ['/i/grok'],
         'twitter.com': ['/i/grok']

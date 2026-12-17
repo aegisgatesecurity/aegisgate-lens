@@ -921,8 +921,7 @@
         'notebooklm.google.com', 'notebook.google.com',
         'chat.qwen.ai', 'tongyi.aliyun.com', 'www.tongyi.com',
         'kimi.com', 'www.kimi.com', 'kimi.moonshot.cn',
-        'www.doubao.com',
-        'x.com', 'twitter.com'
+        'www.doubao.com'
       ];
       
       var isProviderDomain = false;
