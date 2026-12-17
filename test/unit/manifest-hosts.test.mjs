@@ -110,12 +110,19 @@ test('manifest-hosts: selectors.js ∩ background.js providerDomains are equal',
     'background.js providerDomains has hosts not in selectors.js: ' + JSON.stringify(swOnly));
 });
 
-test('manifest-hosts: no legacy hosts (v0.1.2 cleanup)', function () {
+test('manifest-hosts: no legacy hosts (v0.1.2 cleanup, 2026-12-17 revision)', function () {
   const m = manifestHosts();
   const s = selectorsHosts();
   const sw = swProviderDomains();
   // v0.1.2: removed duckduckgo.com, x.com, twitter.com
-  const FORBIDDEN = ['duckduckgo.com', 'x.com', 'twitter.com'];
+  // 2026-12-17 revision: x.com + twitter.com DELIBERATELY re-added (founder
+  // GO) — the v0.1.2 premise "Grok chat lives at grok.com, not x.com" no
+  // longer holds: X's in-app Grok at x.com/i/grok is a distinct real
+  // surface. FP protection is a per-host path gate (hostPaths in
+  // selectors.js) restricting identification to /i/grok — the tweet
+  // composer is never scanned. duckduckgo.com stays forbidden (that
+  // host is not an AI surface; Duck.ai is the correct one).
+  const FORBIDDEN = ['duckduckgo.com'];
   for (const h of FORBIDDEN) {
     assert.ok(!m.has(h), 'manifest still has legacy host: ' + h);
     assert.ok(!s.has(h), 'selectors.js still has legacy host: ' + h);
@@ -179,4 +186,17 @@ test('manifest-hosts: dynamic injection file list matches manifest content_scrip
     'background.js dynamic injection file list does not match manifest content_scripts[0].js.\n' +
     'background.js: ' + JSON.stringify(bgFiles) + '\n' +
     'manifest.json: ' + JSON.stringify(manifestFiles));
+});
+
+test('manifest-hosts: x.com/twitter.com carry the hostPaths /i/grok gate (FP protection)', function () {
+  // 2026-12-17: x.com + twitter.com are re-added ONLY with a path gate —
+  // without it, all of X would be scanned as an AI chat surface.
+  const src = readFileSync(join(__dirname, '..', '..', 'src', 'util', 'selectors.js'), 'utf8');
+  assert.ok(/hostPaths:\s*\{/.test(src), 'selectors.js must declare hostPaths');
+  for (const h of ['x.com', 'twitter.com']) {
+    const re = new RegExp("'" + h + "'\\s*:\\s*\\[\\s*'/i/grok'\\s*\\]");
+    assert.ok(re.test(src), h + " must be gated to /i/grok in hostPaths");
+  }
+  // grok.com must NOT be path-gated (its whole host is the chat surface)
+  assert.ok(!/grok\.com'?\s*:\s*\[/.test(src), 'grok.com must not be path-gated');
 });

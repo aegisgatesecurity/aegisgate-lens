@@ -919,9 +919,10 @@
         'chat.deepseek.com',
         'meta.ai', 'www.meta.ai',
         'notebooklm.google.com', 'notebook.google.com',
-        'chat.qwen.ai',
-        'kimi.com', 'www.kimi.com',
-        'www.doubao.com'
+        'chat.qwen.ai', 'tongyi.aliyun.com', 'www.tongyi.com',
+        'kimi.com', 'www.kimi.com', 'kimi.moonshot.cn',
+        'www.doubao.com',
+        'x.com', 'twitter.com'
       ];
       
       var isProviderDomain = false;

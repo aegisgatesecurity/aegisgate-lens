@@ -53,9 +53,14 @@
         "https://notebooklm.google.com/*",
         "https://notebook.google.com/*",
         "https://chat.qwen.ai/*",
+        "https://tongyi.aliyun.com/*",
+        "https://www.tongyi.com/*",
         "https://kimi.com/*",
         "https://www.kimi.com/*",
-        "https://www.doubao.com/*"
+        "https://kimi.moonshot.cn/*",
+        "https://www.doubao.com/*",
+        "https://x.com/*",
+        "https://twitter.com/*"
       ],
       "js": [
         "src/browser-compat.js",

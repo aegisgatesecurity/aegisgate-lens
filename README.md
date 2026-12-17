@@ -58,7 +58,7 @@ Think of it like a spellchecker for privacy — but instead of catching typos, i
 
 - **100% on-device.** No prompt text, no URLs, no page content ever leaves your browser. Zero telemetry by default.
 - **329 regex patterns.** Sub-millisecond, synchronous detection on every keystroke (debounced 250ms).
-- **14 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok, DeepSeek, Meta AI, NotebookLM, Qwen, Kimi, Doubao.
+- **14 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok (incl. X in-app), DeepSeek, Meta AI, NotebookLM, Qwen (incl. Tongyi), Kimi (incl. mainland), Doubao.
 - **Fail-visible.** Every detection is shown to you — you decide to cancel, edit, or proceed.
 - **Free. Forever.** Apache 2.0, no account required, no upsell gate.
 - **Rampart bridge (optional).** Relay detected threat signals to AegisGate Rampart's local proxy for cross-layer correlation with network-level detection. Air-gap compatible — no-op when not configured.
@@ -247,9 +247,13 @@ Run them with `node --test test/unit/` — no dependencies to install.
 | **DeepSeek** | chat.deepseek.com |
 | **Meta AI** | meta.ai |
 | NotebookLM | notebooklm.google.com, notebook.google.com |
-| Qwen Chat | chat.qwen.ai |
-| Kimi | kimi.com, www.kimi.com |
+| Qwen Chat | chat.qwen.ai, tongyi.aliyun.com, www.tongyi.com |
+| Kimi | kimi.com, www.kimi.com, kimi.moonshot.cn |
 | Doubao | www.doubao.com |
+
+Grok additionally covers X's in-app Grok at x.com/i/grok (and
+twitter.com/i/grok). x.com itself is a large host; Lens only
+identifies the Grok tab on it — the rest of X is never scanned.
 
 ## For Enterprise Teams
 

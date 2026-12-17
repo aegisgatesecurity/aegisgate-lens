@@ -4914,12 +4914,21 @@ return match;
     {
       id: 'grok',
       name: 'Grok',
-      hosts: ['grok.com', 'www.grok.com'],
-      // Grok: textarea in the Grok composer area
-      // Note: x.com and twitter.com are NOT supported. The Grok tab on
-      // x.com lives at grok.com (and www.grok.com). Posting to x.com
-      // itself is a different surface; the v0.1.0-beta scope is
-      // limited to the dedicated Grok chat.
+      hosts: ['grok.com', 'www.grok.com', 'x.com', 'twitter.com'],
+      // Grok: textarea in the Grok composer area. grok.com is the
+      // dedicated chat surface (verified). x.com / twitter.com added
+      // 2026-12-17: X's in-app Grok lives at x.com/i/grok — a distinct
+      // surface the grok.com pattern never matched (confirmed by the
+      // userscript ecosystem, which targets x.com/i/grok separately).
+      // NOTE: matching x.com means the content script loads on ALL of
+      // X, not just the Grok tab — the hostPaths gate below restricts
+      // identification on x.com/twitter.com to /i/grok so the tweet
+      // composer is never treated as an AI prompt (FP source).
+      // grok.com / www.grok.com are unrestricted.
+      hostPaths: {
+        'x.com': ['/i/grok'],
+        'twitter.com': ['/i/grok']
+      },
       inputSelector: 'textarea[placeholder*="message" i], textarea[placeholder*="Ask" i], div[contenteditable="true"]',
       sendSelector: 'button[aria-label*="Send" i], button[aria-label*="Post" i], button[type="submit"]',
       containerSelector: 'form, div[role="group"], div[role="textbox"]',
@@ -4976,29 +4985,37 @@ return match;
       id: 'notebooklm',
       name: 'NotebookLM (Gemini Notebook)',
       hosts: ['notebooklm.google.com', 'notebook.google.com'],
-      // SELECTOR VERIFICATION: UNVERIFIED live 2026-12-16 — login wall.
-      // notebooklm.google.com now redirects to notebook.google.com/trynow
-      // ("Sign in to Gemini Notebook" — rebrand); no composer is visible
-      // without a Google account. Selectors below are best-effort standard
-      // Google composer patterns (Quill/ProseMirror contenteditable), NOT
-      // verified against the real DOM. NEEDS founder logged-in verification.
-      inputSelector: 'div.ql-editor[contenteditable="true"], rich-textarea div[contenteditable="true"], div[contenteditable="true"]',
-      sendSelector: 'button[aria-label*="Send" i], button[type="submit"]',
-      containerSelector: 'rich-textarea, form, div[role="textbox"]',
+      // SELECTOR VERIFICATION: VERIFIED live 2026-12-17 via founder
+      // logged-in DevTools inspection (notebook.google.com, post-rebrand).
+      // The composer is a plain Angular Material <textarea> — NOT a
+      // Quill/contenteditable (the pre-verification guess was wrong; this
+      // is why login-walled providers get verified before advertising).
+      // Verified DOM: <textarea class="mat-mdc-autocomplete-trigger
+      // query-box-input" aria-label="Query box" placeholder="Ask a question
+      // or create something"> and send control
+      // nb-icon-button[data-testid="chat-submit-button"] wrapping
+      // <button aria-label="Submit"> (disabled until input).
+      inputSelector: 'textarea.query-box-input, textarea[aria-label="Query box"], textarea[placeholder*="Ask a question" i]',
+      sendSelector: 'nb-icon-button[data-testid="chat-submit-button"] button, button[aria-label="Submit"]',
+      containerSelector: 'textarea.query-box-input',
       submitMethod: 'enter',
-      isContentEditable: true,
+      isContentEditable: false,
       version: '2026-12'
     },
     {
       id: 'qwen',
       name: 'Qwen Chat',
-      hosts: ['chat.qwen.ai'],
+      hosts: ['chat.qwen.ai', 'tongyi.aliyun.com', 'www.tongyi.com'],
       // SELECTOR VERIFICATION: VERIFIED live 2026-12-16 on chat.qwen.ai
       // (no login required to see the composer). Input is a <textarea>
       // with class message-input-textarea and placeholder "Ask Qwen".
       // Send button is <button class="send-button" aria-label="Send">
       // (verified visible after typing test text). Composer wrapper is
       // div.message-input-editor.
+      // Mainland Tongyi hosts (tongyi.aliyun.com / www.tongyi.com) added
+      // 2026-12-17 from the userscript harvest; their composer selectors
+      // are NOT separately verified (login wall) — same patterns apply
+      // per in-region scripts, flagged for quarterly re-verification.
       inputSelector: 'textarea.message-input-textarea, textarea[placeholder*="Ask Qwen" i]',
       sendSelector: 'button.send-button, button[aria-label="Send"]',
       containerSelector: 'div.message-input-editor',
@@ -5009,7 +5026,7 @@ return match;
     {
       id: 'kimi',
       name: 'Kimi',
-      hosts: ['kimi.com', 'www.kimi.com'],
+      hosts: ['kimi.com', 'www.kimi.com', 'kimi.moonshot.cn'],
       // SELECTOR VERIFICATION: input + container VERIFIED live 2026-12-16
       // on www.kimi.com (composer visible without login). Input is a
       // contenteditable div.chat-input-editor; container div.chat-input;
@@ -5032,11 +5049,15 @@ return match;
       // www.doubao.com/chat/ loads the shell (sidebar, "有什么我能帮你的
       // 吗？") but renders NO composer (0 textareas / contenteditables)
       // without an account; a first visit also redirected to a
-      // region-ban page. Selectors below are best-effort standard
-      // composer patterns, NOT verified against the real DOM. NEEDS
-      // founder logged-in verification (likely China-phone login).
-      inputSelector: 'textarea[placeholder*="问" i], textarea[placeholder*="message" i], div[contenteditable="true"], textarea',
-      sendSelector: 'button[type="submit"], button[aria-label*="发送"], button[aria-label*="Send" i], [class*="send-button"]',
+      // region-ban page. Selectors are multi-source-corroborated from
+      // the in-region userscript/automation ecosystem (2026-12-17
+      // harvest): #chat-input + .ql-editor[contenteditable] composer and
+      // button[data-testid="chat_input_send_button"] send control appear
+      // in independent GreasyFork scripts (doubao-specific) and a GitHub
+      // Doubao Playwright CLI. Corroborated, NOT live-verified — needs
+      // in-region logged-in confirmation before advertising.
+      inputSelector: 'textarea#chat-input, .ql-editor[contenteditable="true"], textarea',
+      sendSelector: 'button[data-testid="chat_input_send_button"], button[aria-label*="发送" i], button[aria-label*="Send" i], [class*="send-button"]',
       containerSelector: 'form, footer, div[class*="input"]',
       submitMethod: 'enter',
       isContentEditable: true,
@@ -5062,6 +5083,21 @@ return match;
         // Exact match or subdomain match
         var h = p.hosts[j].toLowerCase();
         if (host === h || host.endsWith('.' + h)) {
+          // Optional per-host path gate: `hostPaths[matchedHost]` lists
+          // the only path prefixes on which this provider is identified.
+          // Used when a host is bigger than the chat surface (x.com: only
+          // /i/grok is Grok — matching all of X would scan the tweet
+          // composer as a "prompt", a false-positive source). Hosts
+          // without a hostPaths entry are unrestricted.
+          if (p.hostPaths && p.hostPaths[h]) {
+            var path = (window.location && window.location.pathname) || '/';
+            var matched = false;
+            var allowed = p.hostPaths[h];
+            for (var k = 0; k < allowed.length; k++) {
+              if (path.indexOf(allowed[k]) === 0) { matched = true; break; }
+            }
+            if (!matched) continue;
+          }
           return p;
         }
       }
