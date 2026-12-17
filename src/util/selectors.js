@@ -163,6 +163,76 @@
       isContentEditable: false,
       version: '2026-08'
     },
+    {
+      id: 'notebooklm',
+      name: 'NotebookLM (Gemini Notebook)',
+      hosts: ['notebooklm.google.com', 'notebook.google.com'],
+      // SELECTOR VERIFICATION: UNVERIFIED live 2026-12-16 — login wall.
+      // notebooklm.google.com now redirects to notebook.google.com/trynow
+      // ("Sign in to Gemini Notebook" — rebrand); no composer is visible
+      // without a Google account. Selectors below are best-effort standard
+      // Google composer patterns (Quill/ProseMirror contenteditable), NOT
+      // verified against the real DOM. NEEDS founder logged-in verification.
+      inputSelector: 'div.ql-editor[contenteditable="true"], rich-textarea div[contenteditable="true"], div[contenteditable="true"]',
+      sendSelector: 'button[aria-label*="Send" i], button[type="submit"]',
+      containerSelector: 'rich-textarea, form, div[role="textbox"]',
+      submitMethod: 'enter',
+      isContentEditable: true,
+      version: '2026-12'
+    },
+    {
+      id: 'qwen',
+      name: 'Qwen Chat',
+      hosts: ['chat.qwen.ai'],
+      // SELECTOR VERIFICATION: VERIFIED live 2026-12-16 on chat.qwen.ai
+      // (no login required to see the composer). Input is a <textarea>
+      // with class message-input-textarea and placeholder "Ask Qwen".
+      // Send button is <button class="send-button" aria-label="Send">
+      // (verified visible after typing test text). Composer wrapper is
+      // div.message-input-editor.
+      inputSelector: 'textarea.message-input-textarea, textarea[placeholder*="Ask Qwen" i]',
+      sendSelector: 'button.send-button, button[aria-label="Send"]',
+      containerSelector: 'div.message-input-editor',
+      submitMethod: 'enter',
+      isContentEditable: false,
+      version: '2026-12'
+    },
+    {
+      id: 'kimi',
+      name: 'Kimi',
+      hosts: ['kimi.com', 'www.kimi.com'],
+      // SELECTOR VERIFICATION: input + container VERIFIED live 2026-12-16
+      // on www.kimi.com (composer visible without login). Input is a
+      // contenteditable div.chat-input-editor; container div.chat-input;
+      // send control lives in div.send-button-container (container
+      // verified visible after typing test text; the inner button node
+      // itself was not individually inspected — Enter also submits
+      // on Kimi per standard behavior, unverified).
+      inputSelector: 'div.chat-input-editor, div.chat-input-editor[contenteditable="true"]',
+      sendSelector: 'div.send-button-container button, div.send-button-container [role="button"], div.send-button-container',
+      containerSelector: 'div.chat-input',
+      submitMethod: 'enter',
+      isContentEditable: true,
+      version: '2026-12'
+    },
+    {
+      id: 'doubao',
+      name: 'Doubao',
+      hosts: ['www.doubao.com'],
+      // SELECTOR VERIFICATION: UNVERIFIED live 2026-12-16 — login wall.
+      // www.doubao.com/chat/ loads the shell (sidebar, "有什么我能帮你的
+      // 吗？") but renders NO composer (0 textareas / contenteditables)
+      // without an account; a first visit also redirected to a
+      // region-ban page. Selectors below are best-effort standard
+      // composer patterns, NOT verified against the real DOM. NEEDS
+      // founder logged-in verification (likely China-phone login).
+      inputSelector: 'textarea[placeholder*="问" i], textarea[placeholder*="message" i], div[contenteditable="true"], textarea',
+      sendSelector: 'button[type="submit"], button[aria-label*="发送"], button[aria-label*="Send" i], [class*="send-button"]',
+      containerSelector: 'form, footer, div[class*="input"]',
+      submitMethod: 'enter',
+      isContentEditable: true,
+      version: '2026-12'
+    },
   ];
 
   // Identify which provider matches the current page.

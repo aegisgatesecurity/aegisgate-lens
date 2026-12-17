@@ -16,7 +16,7 @@
 [![Firefox Add-on](https://img.shields.io/badge/Install-AMO-FF7139?logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/aegisgate-lens/)
 [![Version](https://img.shields.io/badge/version-v0.9.0-brightgreen.svg)](https://github.com/aegisgatesecurity/aegisgate-lens/releases/tag/v0.9.0)
 [![Patterns](https://img.shields.io/badge/patterns-329%20regex-9cf.svg)](#what-it-detects)
-[![Providers](https://img.shields.io/badge/providers-10-blue.svg)](#supported-ai-providers)
+[![Providers](https://img.shields.io/badge/providers-14-blue.svg)](#supported-ai-providers)
 [![Chrome 116+](https://img.shields.io/badge/chrome-116%2B-yellow.svg)](https://developer.chrome.com/docs/extensions/mv3)
 [![Firefox 142+](https://img.shields.io/badge/firefox-142%2B-FF7139?logo=firefox&logoColor=white)](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions)
 [![Zero npm](https://img.shields.io/badge/dependencies-zero-success.svg)](./docs/NO-EXTERNAL-DEPS.md)
@@ -46,7 +46,7 @@
 
 ## What is AegisGate Lens?
 
-AegisGate Lens is a **privacy-first browser extension** that scans what you type into AI chat sites — ChatGPT, Claude, Gemini, and 10 providers total — and warns you before a Social Security number, password, or API key leaves your browser. 100% on-device, zero telemetry by default.
+AegisGate Lens is a **privacy-first browser extension** that scans what you type into AI chat sites — ChatGPT, Claude, Gemini, and 14 providers total — and warns you before a Social Security number, password, or API key leaves your browser. 100% on-device, zero telemetry by default.
 
 ## Why AegisGate Lens?
 
@@ -58,7 +58,7 @@ Think of it like a spellchecker for privacy — but instead of catching typos, i
 
 - **100% on-device.** No prompt text, no URLs, no page content ever leaves your browser. Zero telemetry by default.
 - **329 regex patterns.** Sub-millisecond, synchronous detection on every keystroke (debounced 250ms).
-- **10 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok, DeepSeek, Meta AI.
+- **14 AI providers.** ChatGPT, Claude, Gemini, Copilot, DuckDuckGo, Perplexity, Mistral, Grok, DeepSeek, Meta AI, NotebookLM, Qwen, Kimi, Doubao.
 - **Fail-visible.** Every detection is shown to you — you decide to cancel, edit, or proceed.
 - **Free. Forever.** Apache 2.0, no account required, no upsell gate.
 - **Rampart bridge (optional).** Relay detected threat signals to AegisGate Rampart's local proxy for cross-layer correlation with network-level detection. Air-gap compatible — no-op when not configured.
@@ -72,7 +72,7 @@ Every headline number below is anchored to a file in the repo or a tagged releas
 |-------|------------------------|
 | **v0.9.0** | `manifest.json` version field (`"version": "0.9.0"`); `VERSION` file; [CHANGELOG.md](./CHANGELOG.md) |
 | **329 regex patterns** — PII 77 + Secrets 70 + XSS 12 + Compliance 96 + OT/ICS 9 + Attack 65 | `src/detectors/regex/` (one file per facet) |
-| **10 AI providers** | `manifest.json` content-script match list (10 hosts verified) |
+| **14 AI providers** | `manifest.json` content-script match list (22 hosts) |
 | **Zero external dependencies, zero WASM** | `docs/NO-EXTERNAL-DEPS.md` — no npm, no node_modules, no bundled libraries |
 | **MV3 strict CSP** (`script-src 'self'`) | `manifest.json` |
 | **Deterministic detection only** | ML withdrawn 2026-11-23 — no model is bundled, loaded, or executed |
@@ -226,7 +226,7 @@ Run them with `node --test test/unit/` — no dependencies to install.
 | XSS detection (12 patterns) | ✅ | ❌ | ⚠️ Web-only |
 | Compliance risk flagging (96 patterns) | ✅ | ❌ | ⚠️ Limited |
 | Attack pattern detection (65 patterns) | ✅ | ❌ | ⚠️ Rare |
-| Works on 10 AI providers | ✅ | ❌ | ⚠️ Requires proxy |
+| Works on 14 AI providers | ✅ | ❌ | ⚠️ Requires proxy |
 | 100% on-device, zero telemetry | ✅ | ✅ | ❌ Cloud-based |
 | Zero dependencies, no WASM | ✅ | ✅ | ❌ Requires agent |
 | Free (Apache 2.0) | ✅ | ✅ | ❌ Proprietary |
@@ -246,6 +246,10 @@ Run them with `node --test test/unit/` — no dependencies to install.
 | Grok | grok.com, www.grok.com |
 | **DeepSeek** | chat.deepseek.com |
 | **Meta AI** | meta.ai |
+| NotebookLM | notebooklm.google.com, notebook.google.com |
+| Qwen Chat | chat.qwen.ai |
+| Kimi | kimi.com, www.kimi.com |
+| Doubao | www.doubao.com |
 
 ## For Enterprise Teams
 
@@ -271,7 +275,7 @@ AegisGate Lens is **open-source software** released under the Apache 2.0 license
 
 | Edition | License | Features |
 |---------|---------|----------|
-| **Community** | Apache 2.0 | Browser extension, 329 regex patterns, 10 AI providers, 100% on-device detection |
+| **Community** | Apache 2.0 | Browser extension, 329 regex patterns, 14 AI providers, 100% on-device detection |
 
 ### IP Notice
 

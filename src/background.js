@@ -917,7 +917,11 @@
         'grok.com', 'www.grok.com',
         'chat.mistral.ai', 'le-chat.mistral.ai',
         'chat.deepseek.com',
-        'meta.ai', 'www.meta.ai'
+        'meta.ai', 'www.meta.ai',
+        'notebooklm.google.com', 'notebook.google.com',
+        'chat.qwen.ai',
+        'kimi.com', 'www.kimi.com',
+        'www.doubao.com'
       ];
       
       var isProviderDomain = false;

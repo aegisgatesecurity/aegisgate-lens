@@ -49,7 +49,13 @@
         "https://le-chat.mistral.ai/*",
         "https://chat.deepseek.com/*",
         "https://www.meta.ai/*",
-        "https://meta.ai/*"
+        "https://meta.ai/*",
+        "https://notebooklm.google.com/*",
+        "https://notebook.google.com/*",
+        "https://chat.qwen.ai/*",
+        "https://kimi.com/*",
+        "https://www.kimi.com/*",
+        "https://www.doubao.com/*"
       ],
       "js": [
         "src/browser-compat.js",
