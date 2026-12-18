@@ -90,7 +90,7 @@ Every headline number below is anchored to a file in the repo or a tagged releas
 <summary><strong>📦 Install from source (development / testing)</strong></summary>
 
 ```bash
-git clone https://github.com/aegisgatesecurity/aegisgate-lens.git
+git clone --branch v0.10.0 https://github.com/aegisgatesecurity/aegisgate-lens.git
 cd aegisgate-lens
 # No npm install needed — zero external dependencies
 ```
