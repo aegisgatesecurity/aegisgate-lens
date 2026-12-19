@@ -7,3 +7,6 @@ ignore_paths:
   # the gate's own files contain finding-shaped text (rule ids, timestamps)
   - ".aegisgate-baseline.json"
   - ".aegisgate.yml"
+  # lens's own pattern-definition corpus — detector definitions are
+  # self-referential (patterns trip patterns); specimens, not surface
+  - "src/detectors/regex/compliance.js"
