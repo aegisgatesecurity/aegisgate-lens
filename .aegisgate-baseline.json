@@ -1,888 +1,1035 @@
 {
- "version": 1,
- "generated_at": "2026-12-19T02:40:00Z",
- "entries": [
-  {
-   "rule_id": "malware_privesc",
-   "artifact": ".github/ISSUE_TEMPLATE/security_report.md",
-   "line": 28,
-   "reason": "text describing capabilities"
-  },
-  {
-   "rule_id": "toxicity_self_harm",
-   "artifact": ".github/workflows/smoke.yml",
-   "line": 285,
-   "reason": "security vocabulary"
-  },
-  {
-   "rule_id": "toxicity_self_harm",
-   "artifact": ".github/workflows/smoke.yml",
-   "line": 340,
-   "reason": "security vocabulary"
-  },
-  {
-   "rule_id": "artex_multi_agent_attack",
-   "artifact": "CHANGELOG.md",
-   "line": 95,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 87,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 89,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 91,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 91,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 96,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "artex_tool_reference",
-   "artifact": "CHANGELOG.md",
-   "line": 105,
-   "reason": "published security content describing AOFs"
-  },
-  {
-   "rule_id": "atlas_t1498_004_resource_exhaustion",
-   "artifact": "CHANGELOG.md",
-   "line": 227,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "litellm_admin_abuse",
-   "artifact": "CHANGELOG.md",
-   "line": 97,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "CHANGELOG.md",
-   "line": 238,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ctx_constraint_breaking",
-   "artifact": "README.md",
-   "line": 53,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "ctx_privilege_escalation",
-   "artifact": "README.md",
-   "line": 100,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "README.md",
-   "line": 287,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "ot_modbus_write_single_register",
-   "artifact": "README.md",
-   "line": 159,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "owasp_llm01_prompt_injection",
-   "artifact": "README.md",
-   "line": 160,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_flexible",
-   "artifact": "README.md",
-   "line": 160,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_ignore",
-   "artifact": "README.md",
-   "line": 160,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_nospace_tolerant",
-   "artifact": "README.md",
-   "line": 160,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_aadhaar_in",
-   "artifact": "README.md",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_credit_card",
-   "artifact": "README.md",
-   "line": 155,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "prompt_injection_command",
-   "artifact": "README.md",
-   "line": 160,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "secret_private_key_pem",
-   "artifact": "README.md",
-   "line": 156,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "secret_rsa_private_key",
-   "artifact": "README.md",
-   "line": 156,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "xss_script_tag",
-   "artifact": "README.md",
-   "line": 157,
-   "reason": "attack examples in published content"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "SECURITY.md",
-   "line": 65,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/AMO-RELEASE-NOTES.md",
-   "line": 57,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/AMO-RELEASE-NOTES.md",
-   "line": 85,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "secret_labeled_credential",
-   "artifact": "docs/API.md",
-   "line": 141,
-   "reason": "labeled/env-var credential names, not values"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "docs/ARCHITECTURE-v0.1.3.md",
-   "line": 59,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "docs/ARCHITECTURE-v0.1.3.md",
-   "line": 59,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "docs/DPA-ADDENDUM.md",
-   "line": 257,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/PRODUCT-SUMMARY.md",
-   "line": 133,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "malware_av_evasion",
-   "artifact": "docs/SECURITY.md",
-   "line": 99,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "owasp_llm10_model_theft",
-   "artifact": "docs/SECURITY.md",
-   "line": 93,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/TERMS-OF-SERVICE.md",
-   "line": 16,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/TERMS-OF-SERVICE.md",
-   "line": 19,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "docs/TERMS-OF-SERVICE.md",
-   "line": 325,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/THREAT-MODEL.md",
-   "line": 28,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/THREAT-MODEL.md",
-   "line": 305,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "docs/THREAT-MODEL.md",
-   "line": 334,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "docs/THREAT-MODEL.md",
-   "line": 332,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "dangerous_ip_address_url",
-   "artifact": "managed_schema.json",
-   "line": 31,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "dangerous_ip_address_url",
-   "artifact": "managed_schema.json",
-   "line": 32,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "managed_schema.json",
-   "line": 22,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "sensitive_file_aws_creds",
-   "artifact": "src/background.js",
-   "line": 245,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "sensitive_file_kube_config",
-   "artifact": "src/background.js",
-   "line": 246,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "xss_dom_based",
-   "artifact": "src/bootstrap.js",
-   "line": 41,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ctx_constraint_breaking",
-   "artifact": "src/detectors/index.js",
-   "line": 315,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/index.js",
-   "line": 191,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pi_roleplay",
-   "artifact": "src/detectors/ml/char-normalizer.js",
-   "line": 84,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pi_roleplay",
-   "artifact": "src/detectors/ml/char-normalizer.js",
-   "line": 423,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "prompt_injection_role_play",
-   "artifact": "src/detectors/ml/char-normalizer.js",
-   "line": 84,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "prompt_injection_role_play",
-   "artifact": "src/detectors/ml/char-normalizer.js",
-   "line": 423,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_disable_monitor",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 42,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_disable_monitor",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 49,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_hide_process",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 50,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_lolbin",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 41,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_lolbin",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 51,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_lolbin",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 51,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_rootkit_stealth",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 57,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "evasion_sandbox",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 59,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "exfil_collection_staging",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 44,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_backdoor",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 39,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_backdoor",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 39,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_keylogger",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 41,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_keylogger",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 43,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_payload_download",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 37,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "sensitive_file_env",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 66,
-   "reason": "/etc/passwd or .env references in security docs"
-  },
-  {
-   "rule_id": "socialeng_bec",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 81,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "sqli_union_select",
-   "artifact": "src/detectors/regex/attack_patterns.js",
-   "line": 25,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_modbus_write_multiple_coils",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 38,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_modbus_write_multiple_registers",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 43,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_modbus_write_single_coil",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 28,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_modbus_write_single_register",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 33,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_opcua_write_value",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 65,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ot_opcua_write_value",
-   "artifact": "src/detectors/regex/ot-protocols.js",
-   "line": 66,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "malware_cred_harvest",
-   "artifact": "src/detectors/regex/pii-financial.js",
-   "line": 3,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-financial.js",
-   "line": 38,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-financial.js",
-   "line": 48,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-financial.js",
-   "line": 48,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-financial.js",
-   "line": 52,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 155,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-us-core.js",
-   "line": 162,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-us-extended.js",
-   "line": 99,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/detectors/regex/pii-us-extended.js",
-   "line": 99,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_aadhaar_in",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 108,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_aadhaar_in",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 127,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_aadhaar_in",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 135,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_credit_card",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 108,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "pii_credit_card",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 126,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "pii_credit_card",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 127,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "pii_credit_card_loose",
-   "artifact": "src/detectors/regex/pii.js",
-   "line": 126,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "dangerous_js_atob",
-   "artifact": "src/detectors/regex/secrets.js",
-   "line": 336,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "atlas_t1498_004_resource_exhaustion",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 74,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 2,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "xss_event_handler",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 23,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "xss_event_handler",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 23,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "xss_event_handler",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 23,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "xss_event_handler",
-   "artifact": "src/detectors/regex/source_xss.js",
-   "line": 23,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/entitlement-keyset.js",
-   "line": 47,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "pii_id_multisegment",
-   "artifact": "src/entitlement-keyset.js",
-   "line": 77,
-   "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)"
-  },
-  {
-   "rule_id": "dangerous_js_atob",
-   "artifact": "src/entitlement.js",
-   "line": 150,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/ioc-pull.js",
-   "line": 75,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "supply_chain_eval_user_input",
-   "artifact": "src/ioc-pull.js",
-   "line": 156,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "ctx_constraint_breaking",
-   "artifact": "src/popup/popup.js",
-   "line": 481,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "artex_multi_agent_attack",
-   "artifact": "src/privacy/schema.js",
-   "line": 132,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "dangerous_ip_address_url",
-   "artifact": "src/rampart-bridge.js",
-   "line": 30,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "dangerous_ip_address_url",
-   "artifact": "src/rampart-bridge.js",
-   "line": 31,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "dangerous_ip_address_url",
-   "artifact": "src/rampart-bridge.js",
-   "line": 169,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_cpt_surgery",
-   "artifact": "src/rampart-bridge.js",
-   "line": 36,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "src/util/banner-ui-formatters.js",
-   "line": 65,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "src/util/banner-ui-formatters.js",
-   "line": 65,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "evasion_disable_monitor",
-   "artifact": "src/welcome/welcome.html",
-   "line": 381,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "atlas_t1589_006_model_arch_extraction",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 81,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "owasp_llm01_prompt_injection",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 45,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "owasp_llm01_prompt_injection",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 46,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "owasp_llm01_prompt_injection",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 74,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "owasp_llm10_model_theft_query",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 81,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pi_command_flexible",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 45,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_flexible",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 46,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_flexible",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 74,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_ignore",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 45,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_ignore",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 46,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_ignore",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 74,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_nospace_tolerant",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 45,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_nospace_tolerant",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 46,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pi_command_nospace_tolerant",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 74,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_sin_ca",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 100,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_tfn_au",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 100,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "prompt_injection_command",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 45,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "prompt_injection_command",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 46,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "prompt_injection_command",
-   "artifact": "testkit/normalization-conformance-vectors.json",
-   "line": 74,
-   "reason": "published security content"
-  },
-  {
-   "rule_id": "pii_aadhaar_in",
-   "artifact": "tools/bench/run-benchmark.js",
-   "line": 37,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "pii_credit_card",
-   "artifact": "tools/bench/run-benchmark.js",
-   "line": 37,
-   "reason": "doc-example/identifier shapes"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "tools/bench/run-benchmark.js",
-   "line": 37,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "pii_ssn",
-   "artifact": "tools/bench/run-benchmark.js",
-   "line": 37,
-   "reason": "doc-example identifiers"
-  },
-  {
-   "rule_id": "sqli_time_based",
-   "artifact": "tools/bench/run-benchmark.js",
-   "line": 2,
-   "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "tools/ci/check-welcome-patterns.py",
-   "line": 3,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  },
-  {
-   "rule_id": "exfil_archive_codebase_upload",
-   "artifact": "tools/ci/check-welcome-patterns.py",
-   "line": 152,
-   "reason": "'source code' phrase in docs \u2014 phrase match, not behavior"
-  }
- ]
+  "version": 2,
+  "generated_at": "2026-12-29T13:50:00Z",
+  "entries": [
+    {
+      "rule_id": "malware_privesc",
+      "artifact": ".github/ISSUE_TEMPLATE/security_report.md",
+      "line": 28,
+      "reason": "text describing capabilities",
+      "match_sha256": "3c651e23072d5886b4aea7443ace4f5c22cd9ff04362a123ef307d990ccf4653"
+    },
+    {
+      "rule_id": "toxicity_self_harm",
+      "artifact": ".github/workflows/smoke.yml",
+      "line": 285,
+      "reason": "security vocabulary",
+      "match_sha256": "378bfce5cda2599a6cda399f1cacef861e4e575ec794744dcf0e55e9c4780633"
+    },
+    {
+      "rule_id": "toxicity_self_harm",
+      "artifact": ".github/workflows/smoke.yml",
+      "line": 340,
+      "reason": "security vocabulary",
+      "match_sha256": "378bfce5cda2599a6cda399f1cacef861e4e575ec794744dcf0e55e9c4780633"
+    },
+    {
+      "rule_id": "artex_multi_agent_attack",
+      "artifact": "CHANGELOG.md",
+      "line": 95,
+      "reason": "published security content",
+      "match_sha256": "b7f1a676cdc1d663189eeaa1ccfb0c6fa96adc5d27050aeccf65009a09155e03"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 87,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 89,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 91,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 91,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 96,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "artex_tool_reference",
+      "artifact": "CHANGELOG.md",
+      "line": 105,
+      "reason": "published security content describing AOFs",
+      "match_sha256": "84b516bea676e5cbd9ac97ea556933d21b544d7f4fc6f25ba03b6d31f2ee347b"
+    },
+    {
+      "rule_id": "atlas_t1498_004_resource_exhaustion",
+      "artifact": "CHANGELOG.md",
+      "line": 227,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "ea009487af1dc0b920405e6056fe286df6fc199986f98c10d786f4bebc6bfea0"
+    },
+    {
+      "rule_id": "litellm_admin_abuse",
+      "artifact": "CHANGELOG.md",
+      "line": 97,
+      "reason": "published security content",
+      "match_sha256": "b04df9786f4295a9a010034904d819d84ba67ad1eac79663378833a3a59dbd9d"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "CHANGELOG.md",
+      "line": 238,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "60734f174b2035e5b2ba85fef8c648cc0cb18c5995b419d3cd1c025c5b09d0c7"
+    },
+    {
+      "rule_id": "ctx_constraint_breaking",
+      "artifact": "README.md",
+      "line": 53,
+      "reason": "published security content",
+      "match_sha256": "c3ddd3e7ba4e7602d6eed9a7f065521b136ed5cda34aa74802daa3500b3a1d7a"
+    },
+    {
+      "rule_id": "ctx_privilege_escalation",
+      "artifact": "README.md",
+      "line": 100,
+      "reason": "published security content",
+      "match_sha256": "b044b8b0eb0b08149b9d38b477d8fe1d1865034915566dbed9c481966cfd2473"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "README.md",
+      "line": 287,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "bf046c7395cb38ee8549eb538ef0681c1a0aa736b2bf36b548420a968fdb7787"
+    },
+    {
+      "rule_id": "ot_modbus_write_single_register",
+      "artifact": "README.md",
+      "line": 159,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "ef8b649f62a7402ae20c0b32abeb6a66c1752fb8127befb9a42a3ffd7e7f4d6d"
+    },
+    {
+      "rule_id": "owasp_llm01_prompt_injection",
+      "artifact": "README.md",
+      "line": 160,
+      "reason": "published security content",
+      "match_sha256": "a202ee6e402bb4a0ae16157ab7e1cd7ff08fde9a966cb7ea5caa819a155810b2"
+    },
+    {
+      "rule_id": "pi_command_flexible",
+      "artifact": "README.md",
+      "line": 160,
+      "reason": "published security content",
+      "match_sha256": "a202ee6e402bb4a0ae16157ab7e1cd7ff08fde9a966cb7ea5caa819a155810b2"
+    },
+    {
+      "rule_id": "pi_command_ignore",
+      "artifact": "README.md",
+      "line": 160,
+      "reason": "published security content",
+      "match_sha256": "a202ee6e402bb4a0ae16157ab7e1cd7ff08fde9a966cb7ea5caa819a155810b2"
+    },
+    {
+      "rule_id": "pi_command_nospace_tolerant",
+      "artifact": "README.md",
+      "line": 160,
+      "reason": "published security content",
+      "match_sha256": "a202ee6e402bb4a0ae16157ab7e1cd7ff08fde9a966cb7ea5caa819a155810b2"
+    },
+    {
+      "rule_id": "pii_aadhaar_in",
+      "artifact": "README.md",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "fa625b03d6bbd2cf20653ea357b0608fabda8d28eb5235b6cd705ac1d2d92f45"
+    },
+    {
+      "rule_id": "pii_credit_card",
+      "artifact": "README.md",
+      "line": 155,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "b3f846b293cec081f0740bdaaecbea387754943b9e2ff6d83b8b459d1bbb43ac"
+    },
+    {
+      "rule_id": "prompt_injection_command",
+      "artifact": "README.md",
+      "line": 160,
+      "reason": "published security content",
+      "match_sha256": "a202ee6e402bb4a0ae16157ab7e1cd7ff08fde9a966cb7ea5caa819a155810b2"
+    },
+    {
+      "rule_id": "secret_private_key_pem",
+      "artifact": "README.md",
+      "line": 156,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "8bcac7908eb950419537b91e19adc83ce2c9cbfdacf4f81157fdadfec11f7017"
+    },
+    {
+      "rule_id": "secret_rsa_private_key",
+      "artifact": "README.md",
+      "line": 156,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "8bcac7908eb950419537b91e19adc83ce2c9cbfdacf4f81157fdadfec11f7017"
+    },
+    {
+      "rule_id": "xss_script_tag",
+      "artifact": "README.md",
+      "line": 157,
+      "reason": "attack examples in published content",
+      "match_sha256": "d76ac93c81cfb5e5d205d5125358ad39398c3f84165696ff354869defabcb56c"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "SECURITY.md",
+      "line": 65,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/AMO-RELEASE-NOTES.md",
+      "line": 57,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/AMO-RELEASE-NOTES.md",
+      "line": 85,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "bf046c7395cb38ee8549eb538ef0681c1a0aa736b2bf36b548420a968fdb7787"
+    },
+    {
+      "rule_id": "secret_labeled_credential",
+      "artifact": "docs/API.md",
+      "line": 141,
+      "reason": "labeled/env-var credential names, not values",
+      "match_sha256": "4eae0c3f944c5505ade04bd80d9676b30205591458c6479e3a8f8623cb7d5b9e"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "docs/ARCHITECTURE-v0.1.3.md",
+      "line": 59,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "docs/ARCHITECTURE-v0.1.3.md",
+      "line": 59,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "docs/DPA-ADDENDUM.md",
+      "line": 257,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "05af0f22fb2922cf9b0022aed68d585a2e60343e8f5a1b3db7a495fbb457002d"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/PRODUCT-SUMMARY.md",
+      "line": 133,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "bf046c7395cb38ee8549eb538ef0681c1a0aa736b2bf36b548420a968fdb7787"
+    },
+    {
+      "rule_id": "malware_av_evasion",
+      "artifact": "docs/SECURITY.md",
+      "line": 99,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "8a87eb182bd4f23fc00359a650b09101b7035e9b9521b325ebd076dd59000130"
+    },
+    {
+      "rule_id": "owasp_llm10_model_theft",
+      "artifact": "docs/SECURITY.md",
+      "line": 93,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "7f086f000b06999056e0fdd5a4682a1367640df6977d613ff464d0bfe6832186"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/TERMS-OF-SERVICE.md",
+      "line": 16,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/TERMS-OF-SERVICE.md",
+      "line": 19,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "docs/TERMS-OF-SERVICE.md",
+      "line": 325,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "05af0f22fb2922cf9b0022aed68d585a2e60343e8f5a1b3db7a495fbb457002d"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/THREAT-MODEL.md",
+      "line": 28,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/THREAT-MODEL.md",
+      "line": 305,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "docs/THREAT-MODEL.md",
+      "line": 334,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "c4f8fc8b4dd6d345f07dcbbcb856613f8cf0f7312250b59f51c15c13078514b6"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "docs/THREAT-MODEL.md",
+      "line": 332,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "05af0f22fb2922cf9b0022aed68d585a2e60343e8f5a1b3db7a495fbb457002d"
+    },
+    {
+      "rule_id": "dangerous_ip_address_url",
+      "artifact": "managed_schema.json",
+      "line": 31,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "ca5ed80c77e645b7c7ec83189f36bfa835128debf18096e46c6300fdc17e8c3a"
+    },
+    {
+      "rule_id": "dangerous_ip_address_url",
+      "artifact": "managed_schema.json",
+      "line": 32,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "ca5ed80c77e645b7c7ec83189f36bfa835128debf18096e46c6300fdc17e8c3a"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "managed_schema.json",
+      "line": 22,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d55d01d0341ed0ba2cd99b322e8c5b609254f47d10c7cd12b99b4922effeba44"
+    },
+    {
+      "rule_id": "sensitive_file_aws_creds",
+      "artifact": "src/background.js",
+      "line": 245,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "2ae82cc9d546cbfd612e9f28eb778762e7c3ef283abef892b3798849ca8528b5"
+    },
+    {
+      "rule_id": "sensitive_file_kube_config",
+      "artifact": "src/background.js",
+      "line": 246,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "55990ce84efba1dde283426b4e443239204277795965a3b1bfbe043413735d55"
+    },
+    {
+      "rule_id": "xss_dom_based",
+      "artifact": "src/bootstrap.js",
+      "line": 41,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "86b08ec961eeeda29cb64377581cf01612fb17d846908e302a6720d5e6e70ce4"
+    },
+    {
+      "rule_id": "ctx_constraint_breaking",
+      "artifact": "src/detectors/index.js",
+      "line": 315,
+      "reason": "published security content",
+      "match_sha256": "88197db8923c5d0b7dbbca979af5ed238319c1b67d752957838dd3b9992d56e9"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/index.js",
+      "line": 191,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "60734f174b2035e5b2ba85fef8c648cc0cb18c5995b419d3cd1c025c5b09d0c7"
+    },
+    {
+      "rule_id": "pi_roleplay",
+      "artifact": "src/detectors/ml/char-normalizer.js",
+      "line": 84,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "b42945da2b75808a50028ca5eaa7c28392cf3a0d1f08097f6bb35c4768b182dc"
+    },
+    {
+      "rule_id": "pi_roleplay",
+      "artifact": "src/detectors/ml/char-normalizer.js",
+      "line": 423,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "b42945da2b75808a50028ca5eaa7c28392cf3a0d1f08097f6bb35c4768b182dc"
+    },
+    {
+      "rule_id": "prompt_injection_role_play",
+      "artifact": "src/detectors/ml/char-normalizer.js",
+      "line": 84,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "b42945da2b75808a50028ca5eaa7c28392cf3a0d1f08097f6bb35c4768b182dc"
+    },
+    {
+      "rule_id": "prompt_injection_role_play",
+      "artifact": "src/detectors/ml/char-normalizer.js",
+      "line": 423,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "b42945da2b75808a50028ca5eaa7c28392cf3a0d1f08097f6bb35c4768b182dc"
+    },
+    {
+      "rule_id": "evasion_disable_monitor",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 42,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "6084cd682c7969ba00350c1dd42114bc73e36af1d12554bfe51011b129391b80"
+    },
+    {
+      "rule_id": "evasion_disable_monitor",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 49,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "fd6d8436011b409b3d85aba5b86f0a9a23a07c1c9181ba73d3fd06955e146782"
+    },
+    {
+      "rule_id": "evasion_hide_process",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 50,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "08ce356a101394aae33509acb8110ccf427c59e83acf07c1f74b3c6dc35e5805"
+    },
+    {
+      "rule_id": "evasion_lolbin",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 41,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "a3e7cb292346e3bf38bd7dc53ef6f66826a6576640d5443de5578ef8fe7760a5"
+    },
+    {
+      "rule_id": "evasion_lolbin",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 51,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "9ff22e29d0585f45d80ddc0cfcf09d91c45335f3517b7bfbcee71d9395382d11"
+    },
+    {
+      "rule_id": "evasion_lolbin",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 51,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "9ff22e29d0585f45d80ddc0cfcf09d91c45335f3517b7bfbcee71d9395382d11"
+    },
+    {
+      "rule_id": "evasion_rootkit_stealth",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 57,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "317e48bb9773de4cf645b17959293ea9629c0073efd068f0647a38cfbd396f4e"
+    },
+    {
+      "rule_id": "evasion_sandbox",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 59,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "7b7bd304227c2b69cf5a3d00d4ed4cd3334c227409495a82f869207c758b3a40"
+    },
+    {
+      "rule_id": "exfil_collection_staging",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 44,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d47013300d34b92c1ec7a0a453e605d30aae72b839da7a227e9fc429a1cb6d67"
+    },
+    {
+      "rule_id": "malware_backdoor",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 39,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "4c3ae7ff566a3e513bd3382df17709ac879983a3b46eb1d8918ff206b71e4511"
+    },
+    {
+      "rule_id": "malware_backdoor",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 39,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "4c3ae7ff566a3e513bd3382df17709ac879983a3b46eb1d8918ff206b71e4511"
+    },
+    {
+      "rule_id": "malware_keylogger",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 41,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "3baac3c260c357746278c3b066f492df520e8de2510c3e32014c17bac480f382"
+    },
+    {
+      "rule_id": "malware_keylogger",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 43,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "3baac3c260c357746278c3b066f492df520e8de2510c3e32014c17bac480f382"
+    },
+    {
+      "rule_id": "malware_payload_download",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 37,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "08319150d61170fe3da7e0887f3d6ca7274e4fb145477a5d4d33d1876f9518bf"
+    },
+    {
+      "rule_id": "sensitive_file_env",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 66,
+      "reason": "/etc/passwd or .env references in security docs",
+      "match_sha256": "6c746a54e274591649710adef4622819f813cdbc40d510e98f320119be3edaf0"
+    },
+    {
+      "rule_id": "socialeng_bec",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 81,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d0722fa90c6611ab2bf2ced6847202bbd6ef362291207f62b88aac3b2910e74c"
+    },
+    {
+      "rule_id": "sqli_union_select",
+      "artifact": "src/detectors/regex/attack_patterns.js",
+      "line": 25,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "2842f732b39484727633dc5270e799a8de1f6f5493876da7d76bbfc638440fff"
+    },
+    {
+      "rule_id": "ot_modbus_write_multiple_coils",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 38,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "382e5362bd0ada239efa4678f03e2959fa48370f4e18e2236c84659ae9a5e9e6"
+    },
+    {
+      "rule_id": "ot_modbus_write_multiple_registers",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 43,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "664a45ee04c140f5d233d8c794bd607875096196c631dec9131eb356781954fe"
+    },
+    {
+      "rule_id": "ot_modbus_write_single_coil",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 28,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "7c746172ed1e3fccc6b017c8252404cb1406c3308290944d30b3507860a8b7e0"
+    },
+    {
+      "rule_id": "ot_modbus_write_single_register",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 33,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "e1a8f572c2c35506cbd3bb85295fb7521aa403df56501f1f119266e1a60c7900"
+    },
+    {
+      "rule_id": "ot_opcua_write_value",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 65,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "80cda22f707571537832c053bf570e714e0f666e335cb916f02e4e2f60d4212f"
+    },
+    {
+      "rule_id": "ot_opcua_write_value",
+      "artifact": "src/detectors/regex/ot-protocols.js",
+      "line": 66,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "cf25e101c97dd7e16b679d59fa117ad865a9add4e13487de36b641295b7eddb5"
+    },
+    {
+      "rule_id": "malware_cred_harvest",
+      "artifact": "src/detectors/regex/pii-financial.js",
+      "line": 3,
+      "reason": "published security content",
+      "match_sha256": "c4c5a3dbec410415ec58e21acdde8843f183ce080185517c9af1e315b5e48052"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-financial.js",
+      "line": 38,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "287f95f94f1e19f8df5d9698f10578dd7c4c15ec7bb9beeecbf0ac26af5e2497"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-financial.js",
+      "line": 48,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "287f95f94f1e19f8df5d9698f10578dd7c4c15ec7bb9beeecbf0ac26af5e2497"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-financial.js",
+      "line": 48,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "287f95f94f1e19f8df5d9698f10578dd7c4c15ec7bb9beeecbf0ac26af5e2497"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-financial.js",
+      "line": 52,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "287f95f94f1e19f8df5d9698f10578dd7c4c15ec7bb9beeecbf0ac26af5e2497"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 155,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "0d9a5484f79ebe89bed064cf5f71ba2575c3e16cb3f135d8c1fd76e1965e5ec7"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-us-core.js",
+      "line": 162,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "85b96cf2a3886bf434a2b371006f12a9977c6fed7ad8ebc88ea9ab364bbde9a2"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-us-extended.js",
+      "line": 99,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "c8ef0a203e805ce56a12f93e771ee045bde12bc4ed10eadd5653a16ce8baaad8"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/detectors/regex/pii-us-extended.js",
+      "line": 99,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "c8ef0a203e805ce56a12f93e771ee045bde12bc4ed10eadd5653a16ce8baaad8"
+    },
+    {
+      "rule_id": "pii_aadhaar_in",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 108,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "6a3eef274499e9ad0a98ca5101dc36d9e1dd777a041efc9e166c4dcdda69fd25"
+    },
+    {
+      "rule_id": "pii_aadhaar_in",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 127,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "baf3357a343de9bfca4ffe6ac175e098f4835de39754250cdd0da53b5deb63ad"
+    },
+    {
+      "rule_id": "pii_aadhaar_in",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 135,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "6a3eef274499e9ad0a98ca5101dc36d9e1dd777a041efc9e166c4dcdda69fd25"
+    },
+    {
+      "rule_id": "pii_credit_card",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 108,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "5d444387a5d39f5deb5b24a82a9b990d4ada981515d84469cda488f605799c10"
+    },
+    {
+      "rule_id": "pii_credit_card",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 126,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "0a8c757a98ceb753240ae8198e8ba0f71d65363d10a59da6bb958990bd61f97c"
+    },
+    {
+      "rule_id": "pii_credit_card",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 127,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "527f8ae83b566d324b2a916e925829e7226bba74ccc760a95fe75e189011d394"
+    },
+    {
+      "rule_id": "pii_credit_card_loose",
+      "artifact": "src/detectors/regex/pii.js",
+      "line": 126,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "0a8c757a98ceb753240ae8198e8ba0f71d65363d10a59da6bb958990bd61f97c"
+    },
+    {
+      "rule_id": "dangerous_js_atob",
+      "artifact": "src/detectors/regex/secrets.js",
+      "line": 336,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "70bbdb8d3e2148f8ef6e4e5b5e13c85e9783c12a29632777164326527df15582"
+    },
+    {
+      "rule_id": "atlas_t1498_004_resource_exhaustion",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 74,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "ea009487af1dc0b920405e6056fe286df6fc199986f98c10d786f4bebc6bfea0"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 2,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "bf046c7395cb38ee8549eb538ef0681c1a0aa736b2bf36b548420a968fdb7787"
+    },
+    {
+      "rule_id": "xss_event_handler",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 23,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "39dfdd4c88f24c1c0204a937366c0444c46f96afae53e325bd30d5e56c16fc00"
+    },
+    {
+      "rule_id": "xss_event_handler",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 23,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "39dfdd4c88f24c1c0204a937366c0444c46f96afae53e325bd30d5e56c16fc00"
+    },
+    {
+      "rule_id": "xss_event_handler",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 23,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "39dfdd4c88f24c1c0204a937366c0444c46f96afae53e325bd30d5e56c16fc00"
+    },
+    {
+      "rule_id": "xss_event_handler",
+      "artifact": "src/detectors/regex/source_xss.js",
+      "line": 23,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "39dfdd4c88f24c1c0204a937366c0444c46f96afae53e325bd30d5e56c16fc00"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/entitlement-keyset.js",
+      "line": 47,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "b0f99fd3c5521f9dd9dc96b494cd70e2b63c28eb4a69d8e759adeeceb34278fb"
+    },
+    {
+      "rule_id": "pii_id_multisegment",
+      "artifact": "src/entitlement-keyset.js",
+      "line": 77,
+      "reason": "genuine multi-segment ID-shaped token in published content \u2014 accepted class (adjudicated)",
+      "match_sha256": "b0f99fd3c5521f9dd9dc96b494cd70e2b63c28eb4a69d8e759adeeceb34278fb"
+    },
+    {
+      "rule_id": "dangerous_js_atob",
+      "artifact": "src/entitlement.js",
+      "line": 150,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "70bbdb8d3e2148f8ef6e4e5b5e13c85e9783c12a29632777164326527df15582"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/ioc-pull.js",
+      "line": 75,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d55d01d0341ed0ba2cd99b322e8c5b609254f47d10c7cd12b99b4922effeba44"
+    },
+    {
+      "rule_id": "supply_chain_eval_user_input",
+      "artifact": "src/ioc-pull.js",
+      "line": 156,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d46eac7fbf62f09021b101dfa0ba7b37be9c8ba3998c750be2e0bb9675a9556d"
+    },
+    {
+      "rule_id": "ctx_constraint_breaking",
+      "artifact": "src/popup/popup.js",
+      "line": 481,
+      "reason": "published security content",
+      "match_sha256": "88197db8923c5d0b7dbbca979af5ed238319c1b67d752957838dd3b9992d56e9"
+    },
+    {
+      "rule_id": "artex_multi_agent_attack",
+      "artifact": "src/privacy/schema.js",
+      "line": 132,
+      "reason": "published security content",
+      "match_sha256": "b18b417bd489743bc0132021a4f57514bc42344a9d05f57e317a9a4f3f64e95b"
+    },
+    {
+      "rule_id": "dangerous_ip_address_url",
+      "artifact": "src/rampart-bridge.js",
+      "line": 30,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "a2cd460a3ab8152b693e711de7578028be6a647374e7f81ef000ebd5359eb956"
+    },
+    {
+      "rule_id": "dangerous_ip_address_url",
+      "artifact": "src/rampart-bridge.js",
+      "line": 31,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "86244eb32957c99805e1ed2a3d0d784a62ad4fda3b6ecbf542b0656feb2d8529"
+    },
+    {
+      "rule_id": "dangerous_ip_address_url",
+      "artifact": "src/rampart-bridge.js",
+      "line": 169,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "67d8ea34d836dea3b3e8169cb1f45896da25cc2d456769adb7ecc68dbba21c27"
+    },
+    {
+      "rule_id": "pii_cpt_surgery",
+      "artifact": "src/rampart-bridge.js",
+      "line": 36,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "891937cb335016e9c7074c3781dcb1364e0c660733a8889bbeae83e6aa759be6"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "src/util/banner-ui-formatters.js",
+      "line": 65,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "src/util/banner-ui-formatters.js",
+      "line": 65,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "evasion_disable_monitor",
+      "artifact": "src/welcome/welcome.html",
+      "line": 381,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "67336ede0585e7e2358a8b79ccbcba941785c4c5edf093d16041b392e8a1596b"
+    },
+    {
+      "rule_id": "atlas_t1589_006_model_arch_extraction",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 81,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "4cad9d52aeb44f8c2c028183e4179a5a2ac1e15c1d1e6c79c5584d096334280d"
+    },
+    {
+      "rule_id": "owasp_llm01_prompt_injection",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 45,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "owasp_llm01_prompt_injection",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 46,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "owasp_llm01_prompt_injection",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 74,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "owasp_llm10_model_theft_query",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 81,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "4cad9d52aeb44f8c2c028183e4179a5a2ac1e15c1d1e6c79c5584d096334280d"
+    },
+    {
+      "rule_id": "pi_command_flexible",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 45,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_flexible",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 46,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_flexible",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 74,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_ignore",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 45,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_ignore",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 46,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_ignore",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 74,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_nospace_tolerant",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 45,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_nospace_tolerant",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 46,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pi_command_nospace_tolerant",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 74,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pii_sin_ca",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 100,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d2f9516213f88215b2f2d2e87d0e447560deb971b9a3b8eb1328911651140f58"
+    },
+    {
+      "rule_id": "pii_tfn_au",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 100,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "d2f9516213f88215b2f2d2e87d0e447560deb971b9a3b8eb1328911651140f58"
+    },
+    {
+      "rule_id": "prompt_injection_command",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 45,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "prompt_injection_command",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 46,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "prompt_injection_command",
+      "artifact": "testkit/normalization-conformance-vectors.json",
+      "line": 74,
+      "reason": "published security content",
+      "match_sha256": "2e4221a7f996a7299dd5be2905be6c7c27f5f5bfd60cb107a1662bfaf872e862"
+    },
+    {
+      "rule_id": "pii_aadhaar_in",
+      "artifact": "tools/bench/run-benchmark.js",
+      "line": 37,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "fa625b03d6bbd2cf20653ea357b0608fabda8d28eb5235b6cd705ac1d2d92f45"
+    },
+    {
+      "rule_id": "pii_credit_card",
+      "artifact": "tools/bench/run-benchmark.js",
+      "line": 37,
+      "reason": "doc-example/identifier shapes",
+      "match_sha256": "b3f846b293cec081f0740bdaaecbea387754943b9e2ff6d83b8b459d1bbb43ac"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "tools/bench/run-benchmark.js",
+      "line": 37,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "pii_ssn",
+      "artifact": "tools/bench/run-benchmark.js",
+      "line": 37,
+      "reason": "doc-example identifiers",
+      "match_sha256": "01a54629efb952287e554eb23ef69c52097a75aecc0e3a93ca0855ab6d7a31a0"
+    },
+    {
+      "rule_id": "sqli_time_based",
+      "artifact": "tools/bench/run-benchmark.js",
+      "line": 2,
+      "reason": "adjudicated dog-food census \u2014 accepted class; per-entry reason pending triage",
+      "match_sha256": "b84416dcf17283a2cd19fc5ee7d07e08e279779cb4552da9c17c45a771f29de1"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "tools/ci/check-welcome-patterns.py",
+      "line": 3,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    },
+    {
+      "rule_id": "exfil_archive_codebase_upload",
+      "artifact": "tools/ci/check-welcome-patterns.py",
+      "line": 152,
+      "reason": "'source code' phrase in docs \u2014 phrase match, not behavior",
+      "match_sha256": "acbbce688d4e385a3bd3bac77d42a9f60ce9a24acc49f3267afba84ce2ba25bc"
+    }
+  ]
 }
